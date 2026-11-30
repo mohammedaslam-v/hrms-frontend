@@ -1,5 +1,5 @@
 # React + TypeScript + Vite
-# redeploy 109
+# redeploy 110
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
