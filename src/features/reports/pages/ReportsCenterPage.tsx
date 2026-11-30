@@ -359,7 +359,6 @@ export const ReportsCenterPage: React.FC = () => {
     if (col.key === 'lopCategory') {
       const isHalfLop = val === 'Half-Day LOP';
       const isFullLop = val === 'Full-Day LOP';
-      const isHalfLeave = val === 'Half-Day Leave';
       return (
         <span
           style={{
@@ -369,9 +368,9 @@ export const ReportsCenterPage: React.FC = () => {
             borderRadius: '9999px',
             fontSize: '11px',
             fontWeight: 600,
-            background: isHalfLop ? '#fef3c7' : isFullLop ? '#fee2e2' : isHalfLeave ? '#dbeafe' : 'var(--bg-subtle, #f3f4f6)',
-            color: isHalfLop ? '#92400e' : isFullLop ? '#991b1b' : isHalfLeave ? '#1e40af' : 'inherit',
-            border: `1px solid ${isHalfLop ? '#fde68a' : isFullLop ? '#fecaca' : isHalfLeave ? '#bfdbfe' : 'transparent'}`,
+            background: isHalfLop ? '#fef3c7' : isFullLop ? '#fee2e2' : 'var(--bg-subtle, #f3f4f6)',
+            color: isHalfLop ? '#92400e' : isFullLop ? '#991b1b' : 'inherit',
+            border: `1px solid ${isHalfLop ? '#fde68a' : isFullLop ? '#fecaca' : 'transparent'}`,
           }}
         >
           {val}
