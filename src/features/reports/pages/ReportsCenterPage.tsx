@@ -4,7 +4,7 @@ import { useAuth } from '../../../app/auth-context';
 import { reportsApi } from '../api/reports.api';
 import { teamApi, type DirectoryMember } from '../../team';
 import { SearchableDropdown, type SearchableDropdownOption } from '../../../shared/ui/SearchableDropdown';
-import { MaskedValue } from '../../../shared/ui/MaskedField';
+import { EyeToggleIcon, MaskedValue } from '../../../shared/ui/MaskedField';
 import type {
   ReportFilterDto,
   ReportResult,
@@ -267,6 +267,7 @@ export const ReportsCenterPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [reportResult, setReportResult] = useState<ReportResult | null>(null);
   const [rowSearch, setRowSearch] = useState('');
+  const [showAllReportAmounts, setShowAllReportAmounts] = useState(false);
 
   // The people this viewer may report on, from the same roster as the Team
   // page: the whole company for an admin, their reporting tree for a manager.
@@ -434,8 +435,9 @@ export const ReportsCenterPage: React.FC = () => {
 
   const rows = filteredRows;
   const reportNote = REPORT_NOTES[selectedType] || reportResult?.note || '';
+  const isPayrollReport = PAYROLL_REPORT_TYPES.has(selectedType);
 
-  const renderCell = (col: ReportColumn, val: any) => {
+  const renderCell = (col: ReportColumn, val: any, rowIdx: number) => {
     if (val === null || val === undefined || val === '') {
       return <span style={{ color: 'var(--muted2, #9ca3af)' }}>—</span>;
     }
@@ -468,12 +470,22 @@ export const ReportsCenterPage: React.FC = () => {
       );
     }
     if (col.isCurrency && typeof val === 'number') {
+      if (isPayrollReport) {
+        return (
+          <MaskedValue
+            key={`rp-${col.key}-${rowIdx}-${showAllReportAmounts}`}
+            value={formatInr(val)}
+            label={col.label}
+            defaultVisible={showAllReportAmounts}
+          />
+        );
+      }
       return formatInr(val);
     }
     if (isSensitiveReportColumn(col)) {
       const strVal = String(val).trim();
       if (strVal !== '—' && strVal !== '-' && strVal.toUpperCase() !== 'PENDING' && strVal.toUpperCase() !== 'NOT ON FILE') {
-        return <MaskedValue value={strVal} label={col.label} monospace />;
+        return <MaskedValue key={`rp-sens-${col.key}-${rowIdx}-${showAllReportAmounts}`} value={strVal} label={col.label} monospace defaultVisible={showAllReportAmounts} />;
       }
     }
     if (col.isNumeric && typeof val === 'number') {
@@ -865,7 +877,20 @@ export const ReportsCenterPage: React.FC = () => {
               )}
             </div>
 
-            <div style={{ position: 'relative', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
+              {isPayrollReport && (
+                <button
+                  type="button"
+                  className="btn sm ghost"
+                  onClick={() => setShowAllReportAmounts((v) => !v)}
+                  aria-label={showAllReportAmounts ? 'Hide all salary figures' : 'Show all salary figures'}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 34, fontSize: 12 }}
+                >
+                  <EyeToggleIcon visible={showAllReportAmounts} />
+                  <span>{showAllReportAmounts ? 'Hide figures' : 'Show figures'}</span>
+                </button>
+              )}
+              <div style={{ position: 'relative', flexShrink: 0 }}>
               <input
                 type="search"
                 value={rowSearch}
@@ -897,6 +922,7 @@ export const ReportsCenterPage: React.FC = () => {
                   ×
                 </button>
               )}
+              </div>
             </div>
           </div>
 
@@ -935,7 +961,7 @@ export const ReportsCenterPage: React.FC = () => {
                     <tr key={idx}>
                       {columns.map((col) => (
                         <td key={col.key} className={col.isNumeric ? 'num-col' : ''}>
-                          {renderCell(col, row[col.key])}
+                          {renderCell(col, row[col.key], idx)}
                         </td>
                       ))}
                     </tr>

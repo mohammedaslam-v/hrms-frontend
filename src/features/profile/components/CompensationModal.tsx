@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MaskedInput, MaskedValue } from '../../../shared/ui/MaskedField'
 import type { CompensationView } from '../profile.types'
 import { profileApi } from '../profile.api'
 import { calculateSalaryBreakout, formatInr, formatNumberInr } from '../salary.utils'
@@ -49,6 +50,8 @@ export function CompensationModal({
 
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [showCtc, setShowCtc] = useState(false)
+  const [showPreview, setShowPreview] = useState(false)
 
   const parsedCtc = Math.max(0, Number(ctc) || 0)
   const breakout = calculateSalaryBreakout(parsedCtc, workState ?? '')
@@ -170,14 +173,15 @@ export function CompensationModal({
               <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
                 Annual CTC (₹) <span style={{ color: '#ef4444' }}>*</span>
               </label>
-              <input
-                type="number"
-                min="0"
-                step="1000"
+              <MaskedInput
+                label="Annual CTC"
+                inputMode="numeric"
                 value={ctc}
-                onChange={(e) => setCtc(e.target.value)}
+                onChange={(e) => setCtc(e.target.value.replace(/[^\d.]/g, ''))}
                 placeholder="600000"
                 required
+                visible={showCtc}
+                onToggle={setShowCtc}
                 style={{
                   width: '100%',
                   padding: '8px 12px',
@@ -189,7 +193,11 @@ export function CompensationModal({
                 }}
               />
               <span style={{ fontSize: 11, color: '#64748b', marginTop: 3, display: 'block' }}>
-                {parsedCtc > 0 ? `Format: ${formatInr(parsedCtc)}/year (₹${formatNumberInr(Math.round(parsedCtc / 12))}/mo)` : 'Enter whole annual amount'}
+                {parsedCtc > 0
+                  ? showCtc
+                    ? `Format: ${formatInr(parsedCtc)}/year (₹${formatNumberInr(Math.round(parsedCtc / 12))}/mo)`
+                    : 'Format: ••••••••/year (••••••/mo)'
+                  : 'Enter whole annual amount'}
               </span>
             </div>
 
@@ -222,11 +230,11 @@ export function CompensationModal({
               <label style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: '#334155', marginBottom: 4 }}>
                 Variable Pay (₹ / year)
               </label>
-              <input
-                type="number"
-                min="0"
+              <MaskedInput
+                label="Variable Pay"
+                inputMode="numeric"
                 value={variablePay}
-                onChange={(e) => setVariablePay(e.target.value)}
+                onChange={(e) => setVariablePay(e.target.value.replace(/[^\d.]/g, ''))}
                 placeholder="0"
                 style={{
                   width: '100%',
@@ -243,11 +251,11 @@ export function CompensationModal({
               <label style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: '#334155', marginBottom: 4 }}>
                 Joining / Performance Bonus (₹)
               </label>
-              <input
-                type="number"
-                min="0"
+              <MaskedInput
+                label="Bonus"
+                inputMode="numeric"
                 value={bonus}
-                onChange={(e) => setBonus(e.target.value)}
+                onChange={(e) => setBonus(e.target.value.replace(/[^\d.]/g, ''))}
                 placeholder="0"
                 style={{
                   width: '100%',
@@ -331,7 +339,16 @@ export function CompensationModal({
                 Live Salary Breakout Preview
               </div>
               <div style={{ fontSize: 14, fontWeight: 700, color: '#059669' }}>
-                {parsedCtc > 0 ? formatInr(parsedCtc) : '—'}
+                {parsedCtc > 0 ? (
+                  <MaskedValue
+                    value={formatInr(parsedCtc)}
+                    label="Live salary preview"
+                    visible={showPreview}
+                    onToggle={setShowPreview}
+                  />
+                ) : (
+                  '—'
+                )}
               </div>
             </div>
 
@@ -360,11 +377,11 @@ export function CompensationModal({
                       }}
                     >
                       <td style={{ padding: '8px 14px' }}>{row.component}</td>
-                      <td style={{ padding: '8px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                        {formatNumberInr(row.annualAmount)}
+                      <td style={{ padding: '8px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', letterSpacing: showPreview ? undefined : '0.08em' }}>
+                        {showPreview ? formatNumberInr(row.annualAmount) : '••••••'}
                       </td>
-                      <td style={{ padding: '8px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                        {formatNumberInr(row.monthlyAmount)}
+                      <td style={{ padding: '8px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', letterSpacing: showPreview ? undefined : '0.08em' }}>
+                        {showPreview ? formatNumberInr(row.monthlyAmount) : '••••••'}
                       </td>
                     </tr>
                   ))}

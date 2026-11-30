@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PageHero } from '../../shared/ui/PageHero'
 import { Pagination, usePage } from '../../shared/ui/Pagination'
+import { EyeToggleIcon, MaskedValue } from '../../shared/ui/MaskedField'
 import { WORK_MODE_CLASS } from '../profile'
 import { teamApi } from './team.api'
 import type { DirectoryMember, DirectoryView } from './team.types'
@@ -106,12 +107,14 @@ function LocationsCell({
 function Row({
   member,
   canSeePay,
+  showAllCtc,
   canManageLocations,
   onEditLocations,
   onOpen,
 }: {
   member: DirectoryMember
   canSeePay: boolean
+  showAllCtc: boolean
   canManageLocations: boolean
   onEditLocations: (member: DirectoryMember) => void
   onOpen: (id: number) => void
@@ -175,7 +178,16 @@ function Row({
       <td className="hide-md">{fmtDateShortYear(member.dateOfJoining)}</td>
       {canSeePay && (
         <td className="num-col">
-          {member.ctc == null ? <span style={{ color: 'var(--muted2)' }}>—</span> : lakh(member.ctc)}
+          {member.ctc == null ? (
+            <span style={{ color: 'var(--muted2)' }}>—</span>
+          ) : (
+            <MaskedValue
+              key={`${member.id}-${showAllCtc}`}
+              value={lakh(member.ctc)}
+              label={`CTC for ${member.fullName}`}
+              defaultVisible={showAllCtc}
+            />
+          )}
         </td>
       )}
       {canManageLocations && (
@@ -205,6 +217,7 @@ export function TeamDirectoryPage() {
   const [mode, setMode] = useState('')
   const [empType, setEmpType] = useState('')
   const [status, setStatus] = useState<StatusFilter>('active')
+  const [showAllCtc, setShowAllCtc] = useState(false)
   // Admin: whose locations the popup is editing, if any.
   const [editingLocations, setEditingLocations] = useState<DirectoryMember | null>(null)
 
@@ -398,7 +411,30 @@ export function TeamDirectoryPage() {
                 <th className="hide-lg">Shift</th>
                 <th className="hide-lg">Weekly off</th>
                 <th className="hide-md">Joined</th>
-                {canSeePay && <th className="num-col">CTC</th>}
+                {canSeePay && (
+                  <th className="num-col">
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
+                      <span>CTC</span>
+                      <button
+                        type="button"
+                        onClick={() => setShowAllCtc((v) => !v)}
+                        aria-label={showAllCtc ? 'Hide all CTC values' : 'Show all CTC values'}
+                        title={showAllCtc ? 'Hide all CTC values' : 'Show all CTC values'}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          border: 'none',
+                          background: 'transparent',
+                          padding: 2,
+                          cursor: 'pointer',
+                          color: showAllCtc ? 'var(--blue)' : 'var(--muted2)',
+                        }}
+                      >
+                        <EyeToggleIcon visible={showAllCtc} />
+                      </button>
+                    </span>
+                  </th>
+                )}
                 {canManageLocations && <th>Locations</th>}
               </tr>
             </thead>
@@ -428,6 +464,7 @@ export function TeamDirectoryPage() {
                   <Row
                     member={member}
                     canSeePay={canSeePay}
+                    showAllCtc={showAllCtc}
                     canManageLocations={canManageLocations}
                     onEditLocations={setEditingLocations}
                     onOpen={(id) => navigate(`/me/${id}`)}
