@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { EyeToggleIcon, MaskedInput } from '../../../shared/ui/MaskedField'
 import type { EmployeeFormState, EmployeeMetaDto } from '../types/employee-form.types'
 import {
   applySalaryEdit,
@@ -19,6 +21,7 @@ interface SalaryStructureCardProps {
  * until one is made, nothing is stored and payroll keeps using the formula.
  */
 export function SalaryStructureCard({ form, onChange }: SalaryStructureCardProps) {
+  const [showAll, setShowAll] = useState(false)
   const ctc = form.ctc || 0
   const c = form.salaryOverride ?? formulaComponents(ctc)
   const grossM = c.basicM + c.hraM + c.specialM
@@ -41,22 +44,42 @@ export function SalaryStructureCard({ form, onChange }: SalaryStructureCardProps
 
   return (
     <>
-      <div className="formhead" style={{ marginTop: '22px' }}>
-        Salary structure
+      <div
+        className="formhead"
+        style={{
+          marginTop: '22px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <span>Salary structure</span>
+        <button
+          type="button"
+          className="btn sm ghost"
+          onClick={() => setShowAll((v) => !v)}
+          aria-label={showAll ? 'Hide all salary amounts' : 'Show all salary amounts'}
+          title={showAll ? 'Hide all salary amounts' : 'Show all salary amounts'}
+          style={{ padding: '2px 8px', height: 'auto', fontSize: 11, textTransform: 'none', letterSpacing: 0, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+        >
+          <EyeToggleIcon visible={showAll} />
+          <span>{showAll ? 'Hide' : 'Show all'}</span>
+        </button>
       </div>
 
       <div className="grid g2">
         <div className="f">
-          <label>Annual CTC (₹) *</label>
-          <input
+          <label htmlFor="nCtc">Annual CTC (₹) *</label>
+          <MaskedInput
             id="nCtc"
-            type="number"
-            min={0}
-            step={10000}
+            label="Annual CTC"
+            inputMode="numeric"
             placeholder="900000"
-            value={form.ctc || ''}
-            onChange={(e) => setCtc(Number(e.target.value))}
+            value={form.ctc ? String(form.ctc) : ''}
+            onChange={(e) => setCtc(Number(e.target.value.replace(/[^\d]/g, '')))}
             required
+            key={`nCtc-${showAll}`}
+            defaultVisible={showAll}
           />
         </div>
 
@@ -89,36 +112,44 @@ export function SalaryStructureCard({ form, onChange }: SalaryStructureCardProps
           </div>
 
           <div className="grid g2">
-            <Money label="Basic" hint="40% of Gross" value={c.basicM} onChange={(v) => edit('basicM', v)} />
-            <Money label="HRA" hint="50% of Basic" value={c.hraM} onChange={(v) => edit('hraM', v)} />
+            <Money key={`basicM-${showAll}`} defaultVisible={showAll} label="Basic" hint="40% of Gross" value={c.basicM} onChange={(v) => edit('basicM', v)} />
+            <Money key={`hraM-${showAll}`} defaultVisible={showAll} label="HRA" hint="50% of Basic" value={c.hraM} onChange={(v) => edit('hraM', v)} />
             <Money
+              key={`specialM-${showAll}`}
+              defaultVisible={showAll}
               label="Special allowance"
               hint="Balance"
               value={c.specialM}
               onChange={(v) => edit('specialM', v)}
               error={overBudget ? 'Components exceed the CTC' : undefined}
             />
-            <Money label="Gross" hint="Basic + HRA + Special" value={grossM} onChange={(v) => edit('grossM', v)} strong />
+            <Money key={`grossM-${showAll}`} defaultVisible={showAll} label="Gross" hint="Basic + HRA + Special" value={grossM} onChange={(v) => edit('grossM', v)} strong />
             <Money
+              key={`erPf-${showAll}`}
+              defaultVisible={showAll}
               label="Employer PF"
               hint="12% of Basic, PF wage capped at ₹25,000"
               value={c.employerPfM}
               onChange={(v) => edit('employerPfM', v)}
             />
-            <Money label="Gratuity" hint="4.81% of Basic" value={c.gratuityM} onChange={(v) => edit('gratuityM', v)} />
+            <Money key={`grat-${showAll}`} defaultVisible={showAll} label="Gratuity" hint="4.81% of Basic" value={c.gratuityM} onChange={(v) => edit('gratuityM', v)} />
             <Money
+              key={`eePf-${showAll}`}
+              defaultVisible={showAll}
               label="Employee PF"
               hint="12% of Basic, PF wage capped at ₹25,000"
               value={c.employeePfM}
               onChange={(v) => edit('employeePfM', v)}
             />
             <Money
+              key={`pt-${showAll}`}
+              defaultVisible={showAll}
               label="Professional tax"
               hint={`As applicable${form.workState ? ` (${form.workState})` : ''}`}
               value={ptM}
               onChange={(v) => edit('professionalTaxM', v)}
             />
-            <Money label="Net salary" hint="Gross − Employee PF − PT" value={netM} onChange={(v) => edit('netM', v)} strong />
+            <Money key={`net-${showAll}`} defaultVisible={showAll} label="Net salary" hint="Gross − Employee PF − PT" value={netM} onChange={(v) => edit('netM', v)} strong />
           </div>
         </>
       )}
@@ -133,6 +164,7 @@ function Money({
   onChange,
   strong,
   error,
+  defaultVisible = false,
 }: {
   label: string
   hint: string
@@ -141,24 +173,29 @@ function Money({
   /** Totals: shown bold, still editable. */
   strong?: boolean
   error?: string
+  defaultVisible?: boolean
 }) {
+  const [visible, setVisible] = useState(defaultVisible)
+
   return (
     <div className="f">
       <label>
         {label} <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>· {hint}</span>
       </label>
-      <input
-        type="number"
-        min={0}
-        value={Number.isFinite(value) ? value : ''}
-        onChange={(e) => onChange?.(Number(e.target.value))}
+      <MaskedInput
+        label={label}
+        inputMode="numeric"
+        value={Number.isFinite(value) ? String(value) : ''}
+        onChange={(e) => onChange?.(Number(e.target.value.replace(/[^\d]/g, '')))}
+        visible={visible}
+        onToggle={setVisible}
         style={{
           ...(strong ? { fontWeight: 700 } : {}),
           ...(error ? { borderColor: '#e11d48' } : {}),
         }}
       />
       <div className="hint" style={{ color: error ? '#be123c' : undefined }}>
-        {error ?? `${formatInr(value * 12)} a year`}
+        {error ?? (visible ? `${formatInr(value * 12)} a year` : '•••••••• a year')}
       </div>
     </div>
   )

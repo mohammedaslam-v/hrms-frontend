@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { PageHero } from '../../../shared/ui/PageHero'
+import { MaskedValue } from '../../../shared/ui/MaskedField'
 import { formatInr } from '../../../shared/lib/format'
 import { salaryApi } from '../salary.api'
 import { printSlipDocument } from '../salary.print'
@@ -91,16 +92,22 @@ export function MySalaryPage() {
   if (!view) return null
 
   const slip = view.slip
-  const eyebrowText = slip
-    ? `${slip.monthLabel} · ${formatInr(slip.netPay)} net pay`
-    : `${selectedMonth} · No active slip`
+  const eyebrowNode = slip ? (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+      <span>{slip.monthLabel} ·</span>
+      <MaskedValue value={formatInr(slip.netPay)} label="net pay" />
+      <span>net pay</span>
+    </span>
+  ) : (
+    `${selectedMonth} · No active slip`
+  )
 
   return (
     <div className="page">
       <PageHero
         navKey="mypay"
         title={!isSelf && slip?.employee ? `${slip.employee.name}’s salary` : undefined}
-        eyebrow={eyebrowText}
+        eyebrow={eyebrowNode}
       />
 
       {!isSelf && (

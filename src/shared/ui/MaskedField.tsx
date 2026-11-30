@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type InputHTMLAttributes, type MouseEvent } from 'react'
 
-function EyeToggleIcon({ visible }: { visible: boolean }) {
+export function EyeToggleIcon({ visible }: { visible: boolean }) {
   return visible ? (
     <svg
       width="15"
@@ -48,10 +48,13 @@ interface MaskedValueProps {
   style?: CSSProperties
   className?: string
   defaultVisible?: boolean
+  visible?: boolean
+  onToggle?: (nextVisible: boolean) => void
+  maskLength?: number
 }
 
 /**
- * Displays a sensitive document, identity, or bank account number masked like a
+ * Displays a sensitive document, identity, bank, or salary value masked like a
  * password by default, with an inline eye button to toggle visibility.
  */
 export function MaskedValue({
@@ -62,17 +65,26 @@ export function MaskedValue({
   style,
   className,
   defaultVisible = false,
+  visible: controlledVisible,
+  onToggle,
+  maskLength,
 }: MaskedValueProps) {
-  const [visible, setVisible] = useState(defaultVisible)
+  const [internalVisible, setInternalVisible] = useState(defaultVisible)
+  const visible = controlledVisible ?? internalVisible
 
   if (value == null || value.trim() === '') return null
 
   const toggle = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
-    setVisible((prev) => !prev)
+    const next = !visible
+    if (controlledVisible === undefined) {
+      setInternalVisible(next)
+    }
+    onToggle?.(next)
   }
 
   const actionLabel = label ? `${visible ? 'Hide' : 'Show'} ${label}` : visible ? 'Hide value' : 'Show value'
+  const maskedDisplay = maskLength ? '•'.repeat(maskLength) : maskText(value)
 
   return (
     <span
@@ -92,7 +104,7 @@ export function MaskedValue({
           fontWeight: bold ? 700 : undefined,
         }}
       >
-        {visible ? value : maskText(value)}
+        {visible ? value : maskedDisplay}
       </span>
       <button
         type="button"
@@ -124,27 +136,40 @@ export function MaskedValue({
   )
 }
 
-interface MaskedInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
+interface MaskedInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onToggle'> {
   label?: string
   containerStyle?: CSSProperties
   defaultVisible?: boolean
+  visible?: boolean
+  onToggle?: (nextVisible: boolean) => void
 }
 
 /**
- * Input control for identity, document, and bank account numbers that hides the
- * value like a password field by default and includes an eye toggle button.
+ * Input control for sensitive values that hides text like a password field by
+ * default and includes an inline eye toggle button.
  */
 export function MaskedInput({
   label,
   containerStyle,
   style,
   defaultVisible = false,
+  visible: controlledVisible,
+  onToggle,
   disabled,
   autoComplete,
   ...rest
 }: MaskedInputProps) {
-  const [visible, setVisible] = useState(defaultVisible)
+  const [internalVisible, setInternalVisible] = useState(defaultVisible)
+  const visible = controlledVisible ?? internalVisible
   const actionLabel = label ? `${visible ? 'Hide' : 'Show'} ${label}` : visible ? 'Hide value' : 'Show value'
+
+  const handleToggle = () => {
+    const next = !visible
+    if (controlledVisible === undefined) {
+      setInternalVisible(next)
+    }
+    onToggle?.(next)
+  }
 
   return (
     <div style={{ position: 'relative', width: '100%', ...containerStyle }}>
@@ -162,7 +187,7 @@ export function MaskedInput({
       />
       <button
         type="button"
-        onClick={() => setVisible((prev) => !prev)}
+        onClick={handleToggle}
         disabled={disabled}
         aria-label={actionLabel}
         aria-pressed={visible}

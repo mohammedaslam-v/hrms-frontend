@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { formatInr } from '../../../shared/lib/format'
+import { EyeToggleIcon, MaskedValue } from '../../../shared/ui/MaskedField'
 import type { EmployeeLoanView } from '../salary.types'
 
 interface LoanAdvanceCardProps {
@@ -6,6 +8,8 @@ interface LoanAdvanceCardProps {
 }
 
 export function LoanAdvanceCard({ loan }: LoanAdvanceCardProps) {
+  const [showAll, setShowAll] = useState(false)
+
   if (!loan) return null
 
   const pct =
@@ -15,7 +19,19 @@ export function LoanAdvanceCard({ loan }: LoanAdvanceCardProps) {
 
   return (
     <div className="card mt">
-      <h3>Loan &amp; advance</h3>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <h3 style={{ margin: 0 }}>Loan &amp; advance</h3>
+        <button
+          type="button"
+          className="btn sm ghost"
+          onClick={() => setShowAll((v) => !v)}
+          aria-label={showAll ? 'Hide loan amounts' : 'Show loan amounts'}
+          title={showAll ? 'Hide loan amounts' : 'Show loan amounts'}
+          style={{ padding: '3px 8px', height: 'auto', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+        >
+          <EyeToggleIcon visible={showAll} />
+        </button>
+      </div>
       <div>
         <div className="kv">
           <b>Purpose</b>
@@ -23,11 +39,15 @@ export function LoanAdvanceCard({ loan }: LoanAdvanceCardProps) {
         </div>
         <div className="kv">
           <b>Principal</b>
-          <span>{formatInr(loan.principal)}</span>
+          <span>
+            <MaskedValue key={`loan-prin-${showAll}`} value={formatInr(loan.principal)} label="Principal" defaultVisible={showAll} />
+          </span>
         </div>
         <div className="kv">
           <b>Monthly EMI</b>
-          <span>{formatInr(loan.emi)}</span>
+          <span>
+            <MaskedValue key={`loan-emi-${showAll}`} value={formatInr(loan.emi)} label="Monthly EMI" defaultVisible={showAll} />
+          </span>
         </div>
         <div className="kv">
           <b>Interest rate</b>
@@ -41,11 +61,15 @@ export function LoanAdvanceCard({ loan }: LoanAdvanceCardProps) {
         </div>
         <div className="kv">
           <b>Repaid so far</b>
-          <span>{formatInr(loan.repaidAmount)}</span>
+          <span>
+            <MaskedValue key={`loan-rep-${showAll}`} value={formatInr(loan.repaidAmount)} label="Repaid so far" defaultVisible={showAll} />
+          </span>
         </div>
         <div className="kv">
           <b>Outstanding</b>
-          <span>{formatInr(loan.outstandingAmount)}</span>
+          <span>
+            <MaskedValue key={`loan-out-${showAll}`} value={formatInr(loan.outstandingAmount)} label="Outstanding" defaultVisible={showAll} />
+          </span>
         </div>
         <div className="kv">
           <b>Final instalment</b>

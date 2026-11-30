@@ -10,7 +10,7 @@ import { BulkPushModal } from '../components/BulkPushModal';
 import { CsvImportModal } from '../components/CsvImportModal';
 import { EditBankModal } from '../components/EditBankModal';
 import { formatInr } from '../../../shared/lib/format';
-import { MaskedValue } from '../../../shared/ui/MaskedField';
+import { EyeToggleIcon, MaskedValue } from '../../../shared/ui/MaskedField';
 import { useNavigate } from 'react-router-dom';
 
 export const PayrollRegisterPage: React.FC = () => {
@@ -28,6 +28,7 @@ export const PayrollRegisterPage: React.FC = () => {
 
   // Checkbox selections for bulk payout
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [showAllSalaries, setShowAllSalaries] = useState(false);
 
   // Modals
   const [showBulkModal, setShowBulkModal] = useState(false);
@@ -532,6 +533,29 @@ export const PayrollRegisterPage: React.FC = () => {
             </select>
           </div>
 
+          <button
+            type="button"
+            onClick={() => setShowAllSalaries((v) => !v)}
+            aria-label={showAllSalaries ? 'Hide all salary figures' : 'Show all salary figures'}
+            title={showAllSalaries ? 'Hide all salary figures' : 'Show all salary figures'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              padding: '6px 10px',
+              borderRadius: '6px',
+              border: '1px solid var(--line, #cbd5e1)',
+              background: '#fff',
+              fontSize: '12px',
+              fontWeight: 600,
+              color: showAllSalaries ? 'var(--blue, #0284c7)' : 'var(--ink, #334155)',
+              cursor: 'pointer',
+            }}
+          >
+            <EyeToggleIcon visible={showAllSalaries} />
+            <span>{showAllSalaries ? 'Hide Salaries' : 'Show Salaries'}</span>
+          </button>
+
           <div style={{ fontSize: '13px', color: 'var(--muted, #64748b)' }}>
             Showing <b>{filteredEmployees.length}</b> of {viewData?.employees.length || 0}
           </div>
@@ -664,32 +688,82 @@ export const PayrollRegisterPage: React.FC = () => {
 
                     {/* Gross */}
                     <td style={{ padding: '14px 16px', textAlign: 'right', fontWeight: 600 }}>
-                      {formatInr(emp.gross)}
+                      <MaskedValue
+                        key={`pr-gross-${emp.employeeId}-${showAllSalaries}`}
+                        value={formatInr(emp.gross)}
+                        label={`Gross pay for ${emp.fullName}`}
+                        defaultVisible={showAllSalaries}
+                      />
                       <div style={{ fontSize: '11px', color: 'var(--muted, #64748b)', fontWeight: 400 }}>
-                        Basic: {formatInr(emp.basic)}
+                        Basic:{' '}
+                        <MaskedValue
+                          key={`pr-basic-${emp.employeeId}-${showAllSalaries}`}
+                          value={formatInr(emp.basic)}
+                          label={`Basic pay for ${emp.fullName}`}
+                          defaultVisible={showAllSalaries}
+                        />
                         {emp.lopDays > 0 && ` · ${emp.lopDays} LOP`}
                       </div>
                       {emp.arrears !== 0 && (
                         <div style={{ fontSize: '11px', fontWeight: 500, color: emp.arrears > 0 ? '#15803d' : '#b91c1c' }}>
                           {emp.arrears > 0 ? 'Arrears +' : 'Recovery −'}
-                          {formatInr(Math.abs(emp.arrears))}
+                          <MaskedValue
+                            key={`pr-arr-${emp.employeeId}-${showAllSalaries}`}
+                            value={formatInr(Math.abs(emp.arrears))}
+                            label={`Arrears for ${emp.fullName}`}
+                            defaultVisible={showAllSalaries}
+                          />
                         </div>
                       )}
                     </td>
 
                     {/* Deductions */}
                     <td style={{ padding: '14px 16px', textAlign: 'right', color: '#b91c1c' }}>
-                      −{formatInr(emp.totalDeductions)}
+                      <MaskedValue
+                        key={`pr-ded-${emp.employeeId}-${showAllSalaries}`}
+                        value={`−${formatInr(emp.totalDeductions)}`}
+                        label={`Deductions for ${emp.fullName}`}
+                        defaultVisible={showAllSalaries}
+                      />
                       <div style={{ fontSize: '11px', color: 'var(--muted, #64748b)', fontWeight: 400 }}>
-                        PF: {formatInr(emp.employeePf)} · TDS: {formatInr(emp.tds)}
-                        {emp.loanEmi > 0 && ` · EMI: ${formatInr(emp.loanEmi)}`}
+                        PF:{' '}
+                        <MaskedValue
+                          key={`pr-pf-${emp.employeeId}-${showAllSalaries}`}
+                          value={formatInr(emp.employeePf)}
+                          label={`PF for ${emp.fullName}`}
+                          defaultVisible={showAllSalaries}
+                        />{' '}
+                        · TDS:{' '}
+                        <MaskedValue
+                          key={`pr-tds-${emp.employeeId}-${showAllSalaries}`}
+                          value={formatInr(emp.tds)}
+                          label={`TDS for ${emp.fullName}`}
+                          defaultVisible={showAllSalaries}
+                        />
+                        {emp.loanEmi > 0 && (
+                          <>
+                            {' '}
+                            · EMI:{' '}
+                            <MaskedValue
+                              key={`pr-emi-${emp.employeeId}-${showAllSalaries}`}
+                              value={formatInr(emp.loanEmi)}
+                              label={`EMI for ${emp.fullName}`}
+                              defaultVisible={showAllSalaries}
+                            />
+                          </>
+                        )}
                       </div>
                     </td>
 
                     {/* Net Pay */}
                     <td style={{ padding: '14px 16px', textAlign: 'right' }}>
                       <div style={{ fontSize: '15px', fontWeight: 800, color: '#0284c7' }}>
-                        {formatInr(emp.netPay)}
+                        <MaskedValue
+                          key={`pr-net-${emp.employeeId}-${showAllSalaries}`}
+                          value={formatInr(emp.netPay)}
+                          label={`Net pay for ${emp.fullName}`}
+                          defaultVisible={showAllSalaries}
+                        />
                       </div>
                     </td>
 

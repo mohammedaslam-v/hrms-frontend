@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { formatInr } from '../../../shared/lib/format'
+import { MaskedValue } from '../../../shared/ui/MaskedField'
 import type { TaxComputationView } from '../tax.types'
 
 interface TaxStatsCardsProps {
@@ -130,7 +131,9 @@ export function TaxStatsCards({ computation }: TaxStatsCardsProps) {
               </span>
               <span className="kpi-lbl">{c.label}</span>
             </div>
-            <div className="kpi-num">{c.num}</div>
+            <div className="kpi-num">
+              <MaskedValue value={c.num} label={c.label} />
+            </div>
           </div>
         )
       })}

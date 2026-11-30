@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { EyeToggleIcon, MaskedValue } from '../../../shared/ui/MaskedField'
 import type { CompensationView } from '../profile.types'
 import { calculateSalaryBreakout, formatInr, formatNumberInr } from '../salary.utils'
 import { CompensationModal } from './CompensationModal'
@@ -16,7 +17,7 @@ interface CompensationCardProps {
   onRefresh?: () => void
 }
 
-function Row({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
+function Row({ label, value, muted }: { label: string; value: ReactNode; muted?: boolean }) {
   return (
     <div className="kv" style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0' }}>
       <b>{label}</b>
@@ -59,6 +60,14 @@ export function CompensationCard({
   const navigate = useNavigate()
   const [showModal, setShowModal] = useState(false)
   const [viewMode, setViewMode] = useState<'breakout' | 'summary'>('breakout')
+  const [showAll, setShowAll] = useState(false)
+  const [showBreakout, setShowBreakout] = useState(false)
+
+  const toggleAll = () => {
+    const next = !showAll
+    setShowAll(next)
+    setShowBreakout(next)
+  }
 
   if (!canSee) {
     return (
@@ -84,16 +93,30 @@ export function CompensationCard({
             <h3 style={{ margin: 0 }}>Contractor Retainer</h3>
             {compensation?.isPlaceholder && <PlaceholderBadge />}
           </div>
-          {isAdmin && (
-            <button
-              type="button"
-              className="btn sm outline"
-              onClick={() => setShowModal(true)}
-              style={{ fontSize: 11.5, padding: '4px 10px', height: 'auto' }}
-            >
-              {compensation ? '✏️ Edit Retainer' : '+ Set Retainer'}
-            </button>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {retainer > 0 && (
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={toggleAll}
+                aria-label={showAll ? 'Hide retainer amounts' : 'Show retainer amounts'}
+                title={showAll ? 'Hide retainer amounts' : 'Show retainer amounts'}
+                style={{ padding: '4px 8px', height: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5 }}
+              >
+                <EyeToggleIcon visible={showAll} />
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                className="btn sm outline"
+                onClick={() => setShowModal(true)}
+                style={{ fontSize: 11.5, padding: '4px 10px', height: 'auto' }}
+              >
+                {compensation ? '✏️ Edit Retainer' : '+ Set Retainer'}
+              </button>
+            )}
+          </div>
         </div>
 
         {retainer === 0 ? (
@@ -116,7 +139,12 @@ export function CompensationCard({
                   Annual Value
                 </div>
                 <div style={{ fontSize: 17, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>
-                  {formatInr(retainer)}
+                  <MaskedValue
+                    key={`retainer-ann-${showAll}`}
+                    value={formatInr(retainer)}
+                    label="Annual Value"
+                    defaultVisible={showAll}
+                  />
                 </div>
               </div>
               <div
@@ -131,7 +159,12 @@ export function CompensationCard({
                   Monthly Fee
                 </div>
                 <div style={{ fontSize: 17, fontWeight: 700, color: '#15803d', marginTop: 2 }}>
-                  {formatInr(monthlyRetainer)}
+                  <MaskedValue
+                    key={`retainer-mo-${showAll}`}
+                    value={formatInr(monthlyRetainer)}
+                    label="Monthly Fee"
+                    defaultVisible={showAll}
+                  />
                 </div>
               </div>
             </div>
@@ -289,17 +322,29 @@ export function CompensationCard({
           </div>
         </div>
 
-        {isAdmin && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button
             type="button"
-            className="btn sm outline"
-            onClick={() => setShowModal(true)}
-            style={{ fontSize: 11, padding: '3px 8px', height: 'auto' }}
-            title="Edit / Revise Employee Compensation"
+            className="btn sm ghost"
+            onClick={toggleAll}
+            aria-label={showAll ? 'Hide salary figures' : 'Show salary figures'}
+            title={showAll ? 'Hide salary figures' : 'Show salary figures'}
+            style={{ fontSize: 11, padding: '3px 7px', height: 'auto', display: 'inline-flex', alignItems: 'center' }}
           >
-            ✏️ Edit
+            <EyeToggleIcon visible={showAll} />
           </button>
-        )}
+          {isAdmin && (
+            <button
+              type="button"
+              className="btn sm outline"
+              onClick={() => setShowModal(true)}
+              style={{ fontSize: 11, padding: '3px 8px', height: 'auto' }}
+              title="Edit / Revise Employee Compensation"
+            >
+              ✏️ Edit
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Primary KPI Pills */}
@@ -316,7 +361,12 @@ export function CompensationCard({
             Annual CTC
           </div>
           <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginTop: 1 }}>
-            {formatInr(c.ctc)}
+            <MaskedValue
+              key={`ctc-${showAll}`}
+              value={formatInr(c.ctc)}
+              label="Annual CTC"
+              defaultVisible={showAll}
+            />
           </div>
         </div>
         <div
@@ -331,7 +381,12 @@ export function CompensationCard({
             Monthly Gross
           </div>
           <div style={{ fontSize: 15, fontWeight: 700, color: '#15803d', marginTop: 1 }}>
-            {formatInr(breakout.monthlyGross)}
+            <MaskedValue
+              key={`gross-${showAll}`}
+              value={formatInr(breakout.monthlyGross)}
+              label="Monthly Gross"
+              defaultVisible={showAll}
+            />
           </div>
         </div>
       </div>
@@ -362,9 +417,18 @@ export function CompensationCard({
               fontSize: 12,
               fontWeight: 700,
               color: '#0f172a',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
             }}
           >
-            {formatNumberInr(c.ctc)}
+            <MaskedValue
+              value={formatNumberInr(c.ctc)}
+              label="Salary breakout"
+              visible={showBreakout}
+              onToggle={setShowBreakout}
+            />
           </div>
 
           <div
@@ -411,11 +475,11 @@ export function CompensationCard({
                     }}
                   >
                     <td style={{ padding: '3.5px 8px' }}>{row.component}</td>
-                    <td style={{ padding: '3.5px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                      {formatNumberInr(row.annualAmount)}
+                    <td style={{ padding: '3.5px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', letterSpacing: showBreakout ? undefined : '0.08em' }}>
+                      {showBreakout ? formatNumberInr(row.annualAmount) : '••••••'}
                     </td>
-                    <td style={{ padding: '3.5px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                      {formatNumberInr(row.monthlyAmount)}
+                    <td style={{ padding: '3.5px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', letterSpacing: showBreakout ? undefined : '0.08em' }}>
+                      {showBreakout ? formatNumberInr(row.monthlyAmount) : '••••••'}
                     </td>
                   </tr>
                 ))}
@@ -426,14 +490,60 @@ export function CompensationCard({
       ) : (
         /* Summary Key-Value View */
         <div style={{ marginBottom: 10 }}>
-          <Row label="Annual CTC" value={formatInr(c.ctc)} />
-          <Row label="Monthly Gross" value={formatInr(breakout.monthlyGross)} />
+          <Row
+            label="Annual CTC"
+            value={
+              <MaskedValue
+                key={`sum-ctc-${showAll}`}
+                value={formatInr(c.ctc)}
+                label="Annual CTC"
+                defaultVisible={showAll}
+              />
+            }
+          />
+          <Row
+            label="Monthly Gross"
+            value={
+              <MaskedValue
+                key={`sum-gross-${showAll}`}
+                value={formatInr(breakout.monthlyGross)}
+                label="Monthly Gross"
+                defaultVisible={showAll}
+              />
+            }
+          />
           <Row
             label="Variable Pay"
-            value={c.variablePay ? formatInr(c.variablePay) : '—'}
+            value={
+              c.variablePay ? (
+                <MaskedValue
+                  key={`sum-var-${showAll}`}
+                  value={formatInr(c.variablePay)}
+                  label="Variable Pay"
+                  defaultVisible={showAll}
+                />
+              ) : (
+                '—'
+              )
+            }
             muted={!c.variablePay}
           />
-          <Row label="Bonus" value={c.bonus ? formatInr(c.bonus) : '—'} muted={!c.bonus} />
+          <Row
+            label="Bonus"
+            value={
+              c.bonus ? (
+                <MaskedValue
+                  key={`sum-bonus-${showAll}`}
+                  value={formatInr(c.bonus)}
+                  label="Bonus"
+                  defaultVisible={showAll}
+                />
+              ) : (
+                '—'
+              )
+            }
+            muted={!c.bonus}
+          />
         </div>
       )}
 

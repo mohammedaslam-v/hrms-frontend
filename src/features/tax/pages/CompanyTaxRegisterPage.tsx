@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PageHero } from '../../../shared/ui/PageHero'
 import { Pagination, usePage } from '../../../shared/ui/Pagination'
-import { MaskedValue } from '../../../shared/ui/MaskedField'
+import { EyeToggleIcon, MaskedValue } from '../../../shared/ui/MaskedField'
 import { formatNumberInr, initials } from '../../../shared/lib/format'
 import { deptColor } from '../../../shared/lib/departments'
 import { taxApi } from '../tax.api'
@@ -25,6 +25,7 @@ export function CompanyTaxRegisterPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [department, setDepartment] = useState('')
+  const [showAllFigures, setShowAllFigures] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -119,6 +120,16 @@ export function CompanyTaxRegisterPage() {
         >
           Download CSV
         </button>
+        <button
+          className="btn ghost"
+          type="button"
+          onClick={() => setShowAllFigures((v) => !v)}
+          aria-label={showAllFigures ? 'Hide all salary and tax figures' : 'Show all salary and tax figures'}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+        >
+          <EyeToggleIcon visible={showAllFigures} />
+          <span>{showAllFigures ? 'Hide figures' : 'Show figures'}</span>
+        </button>
       </div>
 
       {/* A column of zeroes is the truth here, not a bug — but it reads as
@@ -181,22 +192,40 @@ export function CompanyTaxRegisterPage() {
                     {row.pan === 'PENDING' || !row.pan ? (
                       <span style={{ color: 'var(--amber)' }}>Not on file</span>
                     ) : (
-                      <MaskedValue value={row.pan} label={`PAN for ${row.name}`} monospace />
+                      <MaskedValue key={`tr-pan-${row.employeeId}-${showAllFigures}`} value={row.pan} label={`PAN for ${row.name}`} monospace defaultVisible={showAllFigures} />
                     )}
                   </td>
-                  <td className="num-col">{money(row.grossSalary)}</td>
-                  <td className="num-col hide-lg">{money(row.stdDeduction)}</td>
-                  <td className="num-col">{money(row.taxableIncome)}</td>
-                  <td className="num-col hide-md">{money(row.slabTax)}</td>
-                  <td className="num-col hide-md">
-                    {row.rebate87A ? money(row.rebate87A) : '—'}
-                  </td>
-                  <td className="num-col hide-sm">{money(row.cessAmount)}</td>
                   <td className="num-col">
-                    <b>{money(row.totalTax)}</b>
+                    <MaskedValue key={`tr-gross-${row.employeeId}-${showAllFigures}`} value={money(row.grossSalary)} label={`Gross salary for ${row.name}`} defaultVisible={showAllFigures} />
                   </td>
-                  <td className="num-col">{money(row.monthlyTds)}</td>
-                  <td className="num-col hide-sm">{money(row.deductedTillDate)}</td>
+                  <td className="num-col hide-lg">
+                    <MaskedValue key={`tr-std-${row.employeeId}-${showAllFigures}`} value={money(row.stdDeduction)} label={`Std deduction for ${row.name}`} defaultVisible={showAllFigures} />
+                  </td>
+                  <td className="num-col">
+                    <MaskedValue key={`tr-taxable-${row.employeeId}-${showAllFigures}`} value={money(row.taxableIncome)} label={`Taxable income for ${row.name}`} defaultVisible={showAllFigures} />
+                  </td>
+                  <td className="num-col hide-md">
+                    <MaskedValue key={`tr-slab-${row.employeeId}-${showAllFigures}`} value={money(row.slabTax)} label={`Tax on slabs for ${row.name}`} defaultVisible={showAllFigures} />
+                  </td>
+                  <td className="num-col hide-md">
+                    {row.rebate87A ? (
+                      <MaskedValue key={`tr-reb-${row.employeeId}-${showAllFigures}`} value={money(row.rebate87A)} label={`87A rebate for ${row.name}`} defaultVisible={showAllFigures} />
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td className="num-col hide-sm">
+                    <MaskedValue key={`tr-cess-${row.employeeId}-${showAllFigures}`} value={money(row.cessAmount)} label={`Cess for ${row.name}`} defaultVisible={showAllFigures} />
+                  </td>
+                  <td className="num-col">
+                    <MaskedValue key={`tr-tot-${row.employeeId}-${showAllFigures}`} value={money(row.totalTax)} label={`Annual TDS for ${row.name}`} bold defaultVisible={showAllFigures} />
+                  </td>
+                  <td className="num-col">
+                    <MaskedValue key={`tr-mo-${row.employeeId}-${showAllFigures}`} value={money(row.monthlyTds)} label={`Monthly TDS for ${row.name}`} defaultVisible={showAllFigures} />
+                  </td>
+                  <td className="num-col hide-sm">
+                    <MaskedValue key={`tr-ytd-${row.employeeId}-${showAllFigures}`} value={money(row.deductedTillDate)} label={`Deducted YTD for ${row.name}`} defaultVisible={showAllFigures} />
+                  </td>
                 </tr>
               ))}
             </tbody>
