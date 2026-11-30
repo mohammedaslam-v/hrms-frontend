@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PageHero } from '../../../shared/ui/PageHero'
 import { Pagination, usePage } from '../../../shared/ui/Pagination'
+import { MaskedValue } from '../../../shared/ui/MaskedField'
 import { formatNumberInr, initials } from '../../../shared/lib/format'
 import { deptColor } from '../../../shared/lib/departments'
 import { taxApi } from '../tax.api'
@@ -177,10 +178,10 @@ export function CompanyTaxRegisterPage() {
                   <td className="hide-lg">
                     {/* PENDING is what the API returns when HR has not supplied
                         one. Saying so beats an empty cell nobody can action. */}
-                    {row.pan === 'PENDING' ? (
+                    {row.pan === 'PENDING' || !row.pan ? (
                       <span style={{ color: 'var(--amber)' }}>Not on file</span>
                     ) : (
-                      row.pan
+                      <MaskedValue value={row.pan} label={`PAN for ${row.name}`} monospace />
                     )}
                   </td>
                   <td className="num-col">{money(row.grossSalary)}</td>

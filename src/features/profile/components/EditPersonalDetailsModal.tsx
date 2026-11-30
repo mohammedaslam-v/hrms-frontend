@@ -5,6 +5,7 @@ import { employeeFormApi } from '../../employees/api/employee-form.api'
 import type { ManagerOption } from '../../employees/types/employee-form.types'
 import { useAuth } from '../../../app/auth-context'
 import { SearchableManagerSelect } from '../../employees/components/SearchableManagerSelect'
+import { MaskedInput } from '../../../shared/ui/MaskedField'
 import { LocationFields } from './LocationFields'
 import { checkLocationChange } from './location-check'
 
@@ -556,9 +557,9 @@ export function EditPersonalDetailsModal({
                 <label htmlFor="empPan" style={labelStyle}>
                   PAN number
                 </label>
-                <input
+                <MaskedInput
                   id="empPan"
-                  type="text"
+                  label="PAN number"
                   placeholder="ABCDE1234F"
                   maxLength={10}
                   value={pan}
@@ -572,9 +573,9 @@ export function EditPersonalDetailsModal({
                 <label htmlFor="empAadhaar" style={labelStyle}>
                   Aadhaar number
                 </label>
-                <input
+                <MaskedInput
                   id="empAadhaar"
-                  type="text"
+                  label="Aadhaar number"
                   placeholder="1234 5678 9012"
                   maxLength={14}
                   value={aadhar}
@@ -892,9 +893,9 @@ export function EditPersonalDetailsModal({
                     <label htmlFor="accountNo" style={labelStyle}>
                       Account number
                     </label>
-                    <input
+                    <MaskedInput
                       id="accountNo"
-                      type="text"
+                      label="Account number"
                       placeholder="e.g. 50100234567890"
                       value={accountNo}
                       onChange={(e) => setAccountNo(e.target.value)}
@@ -952,9 +953,9 @@ export function EditPersonalDetailsModal({
                     <label htmlFor="uan" style={labelStyle}>
                       UAN number
                     </label>
-                    <input
+                    <MaskedInput
                       id="uan"
-                      type="text"
+                      label="UAN number"
                       placeholder="e.g. 100987654321"
                       value={uan}
                       onChange={(e) => setUan(e.target.value)}
@@ -968,9 +969,9 @@ export function EditPersonalDetailsModal({
                     <label htmlFor="pfNumber" style={labelStyle}>
                       PF number
                     </label>
-                    <input
+                    <MaskedInput
                       id="pfNumber"
-                      type="text"
+                      label="PF number"
                       placeholder="e.g. MH/BAN/0012345/000/0001234"
                       value={pfNumber}
                       onChange={(e) => setPfNumber(e.target.value)}

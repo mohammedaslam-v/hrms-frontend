@@ -1,5 +1,9 @@
 import { formatInr } from '../../../shared/lib/format'
+import { MaskedValue } from '../../../shared/ui/MaskedField'
 import type { CompanySalaryConfig, SalarySlip } from '../salary.types'
+
+const isEmptyField = (val?: string | null): boolean =>
+  !val || val.trim() === '' || val.trim() === '—' || val.trim() === '-' || val.trim().toLowerCase() === 'not on file'
 
 interface SalarySlipCardProps {
   slip: SalarySlip | null
@@ -200,15 +204,33 @@ export function SalarySlipCard({
               <div>
                 <div className="kv">
                   <b>PAN</b>
-                  <span>{slip.employee.pan}</span>
+                  <span>
+                    {isEmptyField(slip.employee.pan) ? (
+                      slip.employee.pan || '—'
+                    ) : (
+                      <MaskedValue value={slip.employee.pan} label="PAN" monospace />
+                    )}
+                  </span>
                 </div>
                 <div className="kv">
                   <b>UAN</b>
-                  <span>{slip.employee.uan}</span>
+                  <span>
+                    {isEmptyField(slip.employee.uan) ? (
+                      slip.employee.uan || '—'
+                    ) : (
+                      <MaskedValue value={slip.employee.uan} label="UAN" monospace />
+                    )}
+                  </span>
                 </div>
                 <div className="kv">
                   <b>Bank account</b>
-                  <span>{slip.employee.bankAccount}</span>
+                  <span>
+                    {isEmptyField(slip.employee.bankAccount) ? (
+                      slip.employee.bankAccount || '—'
+                    ) : (
+                      <MaskedValue value={slip.employee.bankAccount} label="Bank account" monospace />
+                    )}
+                  </span>
                 </div>
                 <div className="kv">
                   <b>IFSC code</b>

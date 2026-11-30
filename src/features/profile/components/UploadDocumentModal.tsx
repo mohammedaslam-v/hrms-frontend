@@ -1,5 +1,6 @@
 import { useState, useRef, type FormEvent, type ChangeEvent, type DragEvent } from 'react'
 import { Modal } from '../../../shared/ui/Modal'
+import { MaskedInput } from '../../../shared/ui/MaskedField'
 import { messageOf } from '../../../shared/api/errors'
 import { profileApi } from '../profile.api'
 import type { DocumentKey, ProfileDocument } from '../profile.types'
@@ -382,9 +383,9 @@ export function UploadDocumentModal({
       {(currentOption.hasNumber || isCustomMode) && (
         <div className="f mt">
           <label htmlFor="docNumberInput">{currentOption.numberLabel}</label>
-          <input
+          <MaskedInput
             id="docNumberInput"
-            type="text"
+            label={currentOption.numberLabel}
             value={docNumber}
             onChange={(e) => handleNumberChange(e.target.value)}
             placeholder={currentOption.numberPlaceholder}
