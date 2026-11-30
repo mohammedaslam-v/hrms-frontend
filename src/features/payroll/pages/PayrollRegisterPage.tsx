@@ -10,6 +10,7 @@ import { BulkPushModal } from '../components/BulkPushModal';
 import { CsvImportModal } from '../components/CsvImportModal';
 import { EditBankModal } from '../components/EditBankModal';
 import { formatInr } from '../../../shared/lib/format';
+import { MaskedValue } from '../../../shared/ui/MaskedField';
 import { useNavigate } from 'react-router-dom';
 
 export const PayrollRegisterPage: React.FC = () => {
@@ -626,11 +627,16 @@ export const PayrollRegisterPage: React.FC = () => {
                     <td style={{ padding: '14px 16px' }}>
                       {hasBankDetails ? (
                         <div>
-                          <div style={{ fontWeight: 600, color: 'var(--ink, #0f172a)' }}>
-                            {emp.bankName || 'Bank'} ·{' '}
-                            <span style={{ fontFamily: 'monospace', fontSize: '12px' }}>
-                              •••• {emp.accountNo ? emp.accountNo.slice(-4) : ''}
-                            </span>
+                          <div style={{ fontWeight: 600, color: 'var(--ink, #0f172a)', display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                            <span>{emp.bankName || 'Bank'} ·</span>
+                            {emp.accountNo && (
+                              <MaskedValue
+                                value={emp.accountNo}
+                                label={`Bank account for ${emp.fullName}`}
+                                monospace
+                                style={{ fontSize: '12px' }}
+                              />
+                            )}
                           </div>
                           <div style={{ fontSize: '11px', color: 'var(--muted, #64748b)', fontFamily: 'monospace' }}>
                             IFSC: {emp.ifscCode}

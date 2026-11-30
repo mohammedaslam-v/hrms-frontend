@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { messageOf } from '../../../shared/api/errors'
+import { MaskedValue } from '../../../shared/ui/MaskedField'
 import { profileApi } from '../profile.api'
 import type { DocumentKey, ProfileAccess, ProfileDocument } from '../profile.types'
 import { DOCUMENT_OPTIONS, UploadDocumentModal, type DocumentOption } from './UploadDocumentModal'
@@ -298,7 +299,13 @@ export function DocumentsCard({
                         }}
                       >
                         {opt.key === 'pan' ? 'PAN' : opt.key === 'aadhaar' ? 'UID' : 'No.'}:{' '}
-                        <b style={{ color: 'var(--ink2)' }}>{found.docNumber}</b>
+                        <MaskedValue
+                          value={found.docNumber}
+                          label={opt.label}
+                          monospace
+                          bold
+                          style={{ color: 'var(--ink2)' }}
+                        />
                       </div>
                     )}
 
@@ -444,7 +451,14 @@ export function DocumentsCard({
                     </div>
                     {doc.docNumber && (
                       <div className="hint" style={{ fontFamily: 'monospace', fontSize: 11, marginTop: 2 }}>
-                        Ref:{' '}<b style={{ color: 'var(--ink2)' }}>{doc.docNumber}</b>
+                        Ref:{' '}
+                        <MaskedValue
+                          value={doc.docNumber}
+                          label={doc.label}
+                          monospace
+                          bold
+                          style={{ color: 'var(--ink2)' }}
+                        />
                       </div>
                     )}
                   </div>

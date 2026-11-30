@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { messageOf } from '../../../shared/api/errors'
+import { MaskedValue } from '../../../shared/ui/MaskedField'
 import { profileApi } from '../profile.api'
 import type { DocumentKey } from '../profile.types'
 
@@ -232,7 +233,8 @@ export function DocumentViewerModal({
                     marginTop: 2,
                   }}
                 >
-                  Document No.: <b>{doc.docNumber}</b>
+                  Document No.:{' '}
+                  <MaskedValue value={doc.docNumber} label={doc.label} monospace bold />
                 </div>
               )}
             </div>

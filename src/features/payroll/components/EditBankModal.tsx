@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaskedInput } from '../../../shared/ui/MaskedField';
 import { payrollApi } from '../api/payroll.api';
 import type { PayrollEmployeeItem } from '../types/payroll.types';
 
@@ -139,8 +140,8 @@ export const EditBankModal: React.FC<EditBankModalProps> = ({
             <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--ink, #0f172a)', marginBottom: '6px' }}>
               Account Number *
             </label>
-            <input
-              type="text"
+            <MaskedInput
+              label="Account Number"
               required
               value={accountNo}
               onChange={(e) => setAccountNo(e.target.value)}

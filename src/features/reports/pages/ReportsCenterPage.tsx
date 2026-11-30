@@ -4,6 +4,7 @@ import { useAuth } from '../../../app/auth-context';
 import { reportsApi } from '../api/reports.api';
 import { teamApi, type DirectoryMember } from '../../team';
 import { SearchableDropdown, type SearchableDropdownOption } from '../../../shared/ui/SearchableDropdown';
+import { MaskedValue } from '../../../shared/ui/MaskedField';
 import type {
   ReportFilterDto,
   ReportResult,
@@ -34,6 +35,88 @@ export const PAYROLL_REPORT_TYPES: ReadonlySet<ReportType> = new Set([
  * those come first: EMP Id, name, manager, department and head of department.
  * The older per-report names stay for the few cells that still use them.
  */
+const SENSITIVE_REPORT_KEYS = new Set([
+  'pan',
+  'panno',
+  'pan_no',
+  'pannumber',
+  'pan_number',
+  'aadhar',
+  'aadhaar',
+  'aadharno',
+  'aadhaarno',
+  'aadhar_no',
+  'aadhaar_no',
+  'aadharnumber',
+  'aadhaarnumber',
+  'aadhar_number',
+  'aadhaar_number',
+  'uan',
+  'uanno',
+  'uan_no',
+  'uannumber',
+  'uan_number',
+  'pfno',
+  'pf_no',
+  'pfnumber',
+  'pf_number',
+  'accountno',
+  'account_no',
+  'accountnumber',
+  'account_number',
+  'bankaccount',
+  'bank_account',
+  'bankaccountno',
+  'bank_account_no',
+  'bankaccountnumber',
+  'bank_account_number',
+  'docnumber',
+  'doc_number',
+  'documentnumber',
+  'document_number',
+  'passport',
+  'passportno',
+  'passport_no',
+  'passportnumber',
+  'passport_number',
+]);
+
+const SENSITIVE_REPORT_LABELS = new Set([
+  'pan',
+  'pan no',
+  'pan number',
+  'aadhaar',
+  'aadhar',
+  'aadhaar no',
+  'aadhar no',
+  'aadhaar number',
+  'aadhar number',
+  'uan',
+  'uan no',
+  'uan number',
+  'pf no',
+  'pf number',
+  'account no',
+  'account number',
+  'bank account',
+  'bank account no',
+  'bank account number',
+  'bank a/c',
+  'document no',
+  'document number',
+  'passport',
+  'passport no',
+  'passport number',
+]);
+
+function isSensitiveReportColumn(col: ReportColumn): boolean {
+  if (col.isCurrency) return false;
+  const keyNorm = col.key.trim().toLowerCase();
+  if (SENSITIVE_REPORT_KEYS.has(keyNorm)) return true;
+  const labelNorm = col.label.trim().toLowerCase().replace(/[.:*]+$/g, '');
+  return SENSITIVE_REPORT_LABELS.has(labelNorm);
+}
+
 const SEARCHABLE_KEYS = [
   'stdEmpId',
   'stdEmpName',
@@ -386,6 +469,12 @@ export const ReportsCenterPage: React.FC = () => {
     }
     if (col.isCurrency && typeof val === 'number') {
       return formatInr(val);
+    }
+    if (isSensitiveReportColumn(col)) {
+      const strVal = String(val).trim();
+      if (strVal !== '—' && strVal !== '-' && strVal.toUpperCase() !== 'PENDING' && strVal.toUpperCase() !== 'NOT ON FILE') {
+        return <MaskedValue value={strVal} label={col.label} monospace />;
+      }
     }
     if (col.isNumeric && typeof val === 'number') {
       return val.toLocaleString('en-IN');

@@ -1,4 +1,5 @@
 import type { EmployeeFormState, EmployeeMetaDto } from '../types/employee-form.types'
+import { MaskedInput } from '../../../shared/ui/MaskedField'
 import { SearchableManagerSelect } from './SearchableManagerSelect'
 
 interface PersonalRoleCardProps {
@@ -140,10 +141,10 @@ export function PersonalRoleCard({ form, meta, onChange }: PersonalRoleCardProps
         </div>
 
         <div className="f">
-          <label>PAN</label>
-          <input
+          <label htmlFor="nPan">PAN</label>
+          <MaskedInput
             id="nPan"
-            type="text"
+            label="PAN"
             placeholder="ABCDE1234F"
             maxLength={10}
             style={{ textTransform: 'uppercase' }}
@@ -153,10 +154,10 @@ export function PersonalRoleCard({ form, meta, onChange }: PersonalRoleCardProps
         </div>
 
         <div className="f">
-          <label>UAN (provident fund)</label>
-          <input
+          <label htmlFor="nUan">UAN (provident fund)</label>
+          <MaskedInput
             id="nUan"
-            type="text"
+            label="UAN"
             placeholder="12 digits"
             maxLength={12}
             value={form.uan}

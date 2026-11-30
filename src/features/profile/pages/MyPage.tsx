@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { PageHero } from '../../../shared/ui/PageHero'
+import { MaskedValue } from '../../../shared/ui/MaskedField'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { profileApi } from '../profile.api'
 import { FeedbackCard } from '../../feedback'
@@ -30,7 +31,18 @@ import { DEPT_COLOR } from '../../../shared/lib/departments'
  */
 
 /** One label/value row. A missing value says so rather than showing a blank. */
-function Row({ label, value }: { label: string; value: string | null }) {
+function Row({
+  label,
+  value,
+  masked = false,
+}: {
+  label: string
+  value: ReactNode
+  masked?: boolean
+}) {
+  const stringVal = typeof value === 'string' ? value : null
+  const hasValue = value !== null && value !== undefined && value !== ''
+
   return (
     <div
       className="kv"
@@ -44,12 +56,16 @@ function Row({ label, value }: { label: string; value: string | null }) {
       <b style={{ color: 'var(--muted2)', fontWeight: 500, fontSize: 12 }}>{label}</b>
       <span
         style={
-          value
+          hasValue
             ? { fontWeight: 500, color: 'var(--ink)', fontSize: 12.5 }
             : { color: 'var(--muted)', fontSize: 12 }
         }
       >
-        {value ?? 'Not on file'}
+        {hasValue
+          ? masked && stringVal
+            ? <MaskedValue value={stringVal} label={label} monospace />
+            : value
+          : 'Not on file'}
       </span>
     </div>
   )
@@ -422,6 +438,7 @@ export function MyPage() {
                     view.documents.find((d) => d.key === 'pan')?.docNumber ||
                     null
                   }
+                  masked
                 />
                 <Row
                   label="Aadhaar"
@@ -430,6 +447,7 @@ export function MyPage() {
                     view.documents.find((d) => d.key === 'aadhaar')?.docNumber ||
                     null
                   }
+                  masked
                 />
                 {/* One line rather than three: a name and number with no
                     relationship reads oddly, and three empty rows is noise on a
@@ -465,14 +483,25 @@ export function MyPage() {
                 {view.confirmationDate && (
                   <Row label="Confirmation date" value={fmtDate(view.confirmationDate)} />
                 )}
-                {view.bankName && (
+                {(view.bankName || view.accountNo) && (
                   <Row
                     label="Bank details"
-                    value={`${view.bankName}${view.accountNo ? ` · A/C: ••••${view.accountNo.slice(-4)}` : ''}`}
+                    value={
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                        {view.bankName && <span>{view.bankName}</span>}
+                        {view.accountNo && (
+                          <>
+                            {view.bankName && <span>·</span>}
+                            <span>A/C:</span>
+                            <MaskedValue value={view.accountNo} label="Bank account number" monospace />
+                          </>
+                        )}
+                      </span>
+                    }
                   />
                 )}
-                {view.uan && <Row label="UAN" value={view.uan} />}
-                {view.pfNumber && <Row label="PF number" value={view.pfNumber} />}
+                {view.uan && <Row label="UAN" value={view.uan} masked />}
+                {view.pfNumber && <Row label="PF number" value={view.pfNumber} masked />}
               </>
             )}
           </div>
