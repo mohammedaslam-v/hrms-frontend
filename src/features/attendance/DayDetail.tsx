@@ -99,7 +99,9 @@ export function DayPopover({ x, y, ...day }: DayData & { x: number; y: number })
           )}
         </div>
       ) : (
-        <div className="wbpop-note">Nothing recorded for this day.</div>
+        <div className="wbpop-note">
+          {bar.status === 'Not joined' ? 'Before joining date.' : 'Nothing recorded for this day.'}
+        </div>
       )}
 
       <div className="wbpop-more">Click for full details</div>

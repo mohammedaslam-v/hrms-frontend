@@ -9,6 +9,7 @@ export type AttendanceStatus =
   | 'Weekly off'
   | 'Holiday'
   | 'Not in yet'
+  | 'Not joined'
 
 /**
  * Where one day's hours came from.
@@ -101,6 +102,7 @@ export const STATUS_CLASS: Record<AttendanceStatus, string> = {
   'Weekly off': 'c-out',
   Holiday: 'c-wfh',
   'Not in yet': 'c-out',
+  'Not joined': 'c-out',
 }
 
 export const STATUS_LABEL: Record<AttendanceStatus, string> = {
@@ -112,6 +114,7 @@ export const STATUS_LABEL: Record<AttendanceStatus, string> = {
   'Weekly off': 'Weekly off',
   Holiday: 'Holiday',
   'Not in yet': 'Not in yet',
+  'Not joined': 'Not joined',
 }
 
 /** A stretch of a day. `to` is null only while a punch is still running. */
@@ -185,6 +188,8 @@ export function dayCodeOf(bar: Pick<WeekBar, 'status' | 'leaveType'>): DayCode {
       return { code: 'WO', tone: 'off', label: 'Weekly off' }
     case 'Holiday':
       return { code: 'H', tone: 'off', label: 'Holiday' }
+    case 'Not joined':
+      return { code: '', tone: '', label: 'Not joined' }
     default:
       return { code: '', tone: '', label: STATUS_LABEL[bar.status] ?? bar.status }
   }
