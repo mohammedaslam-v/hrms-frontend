@@ -11,6 +11,24 @@ import { fmtDateShortYear } from '../../shared/lib/date'
 import { initials } from '../../shared/lib/format'
 import { DEPT_COLOR } from '../../shared/lib/departments'
 
+/** Today's date in IST as YYYY-MM-DD, the calendar every HRMS date is kept in. */
+const istToday = (): string =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+
+/**
+ * Exited means the recorded leaving date is today or earlier — the same rule
+ * the server's roster, the dashboard headcount and the active-employees
+ * report use, so every page shows one number. Someone serving notice with a
+ * later date is still here and still counted.
+ */
+const hasExited = (member: DirectoryMember, today: string): boolean =>
+  Boolean(member.dateOfLeaving) && member.dateOfLeaving!.slice(0, 10) <= today
+
 /** A CSV cell: quoted when it holds a comma, quote or line break. */
 const csvCell = (v: string | number | null | undefined): string => {
   const s = v == null ? '' : String(v)
@@ -106,6 +124,7 @@ function LocationsCell({
 
 function Row({
   member,
+  today,
   canSeePay,
   showAllCtc,
   canManageLocations,
@@ -113,6 +132,7 @@ function Row({
   onOpen,
 }: {
   member: DirectoryMember
+  today: string
   canSeePay: boolean
   showAllCtc: boolean
   canManageLocations: boolean
@@ -120,7 +140,7 @@ function Row({
   onOpen: (id: number) => void
 }) {
   const colour = (member.department && DEPT_COLOR[member.department]) || 'var(--muted2)'
-  const hasLeft = Boolean(member.dateOfLeaving)
+  const hasLeft = hasExited(member, today)
 
   return (
     // Reachable by keyboard as well as by mouse: a row that only responds to a
@@ -220,6 +240,9 @@ export function TeamDirectoryPage() {
   const [showAllCtc, setShowAllCtc] = useState(false)
   // Admin: whose locations the popup is editing, if any.
   const [editingLocations, setEditingLocations] = useState<DirectoryMember | null>(null)
+  // Fixed for the life of the page: the Active filter and the Exited chips
+  // must agree with each other, and with the server's roster, on what "today" is.
+  const today = useMemo(() => istToday(), [])
 
 
   const load = useCallback(async () => {
@@ -257,7 +280,7 @@ export function TeamDirectoryPage() {
         (m.designation ?? '').toLowerCase().includes(q) ||
         m.employeeCode.toLowerCase().includes(q)
 
-      const hasLeft = Boolean(m.dateOfLeaving)
+      const hasLeft = hasExited(m, today)
 
       return (
         matchesText &&
@@ -267,7 +290,7 @@ export function TeamDirectoryPage() {
         (!status || (status === 'active' ? !hasLeft : hasLeft))
       )
     })
-  }, [view, query, dept, mode, empType, status])
+  }, [view, query, dept, mode, empType, status, today])
 
   const page = usePage(filtered)
 
@@ -463,6 +486,7 @@ export function TeamDirectoryPage() {
                 page.items.map((member) => (
                   <Row
                     member={member}
+                    today={today}
                     canSeePay={canSeePay}
                     showAllCtc={showAllCtc}
                     canManageLocations={canManageLocations}

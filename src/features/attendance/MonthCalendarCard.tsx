@@ -145,7 +145,8 @@ export function MonthCalendarCard({ employeeId, isSelf }: { employeeId: number; 
     setSelected(bar)
   }
 
-  const canEditDay = (bar: WeekBar) => Boolean(view?.canEdit && view.today && bar.date <= view.today)
+  const canEditDay = (bar: WeekBar) =>
+    Boolean(view?.canEdit && view.today && bar.date <= view.today && bar.status !== 'Not joined')
 
   const body = () => {
     if (loading && !view) return <div className="empty">Loading…</div>

@@ -199,10 +199,19 @@ export function MyLeavePage() {
               }}
             >
               <div className="ledger-scroll">
-                <div className="r">
-                  <span>Opening balance · 01 Jan {policy.leaveYear}</span>
-                  <b>{ledger.opening.toFixed(1)}</b>
-                </div>
+                {(ledger.opening > 0 ||
+                  ledger.rows.length === 0 ||
+                  ledger.rows[0].month === `${policy.leaveYear}-01`) ? (
+                  <div className="r">
+                    <span>Opening balance · 01 Jan {policy.leaveYear}</span>
+                    <b>{ledger.opening.toFixed(1)}</b>
+                  </div>
+                ) : (
+                  <div className="r">
+                    <span>Joined {fmtMonth(ledger.rows[0].month)} · opening balance</span>
+                    <b>{ledger.opening.toFixed(1)}</b>
+                  </div>
+                )}
 
                 {ledger.rows.map((row) => (
                   <div className="r" key={row.month}>

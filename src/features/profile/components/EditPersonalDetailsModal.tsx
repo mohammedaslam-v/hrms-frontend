@@ -81,9 +81,9 @@ export function EditPersonalDetailsModal({
     : ''
   const [dateOfJoining, setDateOfJoining] = useState<string>(initialDoj)
 
-  const [leaveBalance, setLeaveBalance] = useState<string>(
-    employee.leaveBalance !== undefined ? String(employee.leaveBalance) : '0',
-  )
+  const initialLeaveBalance =
+    employee.leaveBalance !== undefined ? String(employee.leaveBalance) : '0'
+  const [leaveBalance, setLeaveBalance] = useState<string>(initialLeaveBalance)
   const [managerId, setManagerId] = useState<string>(
     employee.managerId ? String(employee.managerId) : '',
   )
@@ -293,7 +293,9 @@ export function EditPersonalDetailsModal({
         payload.shiftEnd = shiftEnd
         payload.weeklyOff = weeklyOff
         payload.dateOfJoining = dateOfJoining
-        payload.leaveBalance = Number(leaveBalance)
+        if (leaveBalance !== initialLeaveBalance) {
+          payload.leaveBalance = Number(leaveBalance)
+        }
         payload.confirmationDate = confirmationDate ? confirmationDate.slice(0, 10) : null
         payload.dateOfLeaving = dateOfLeaving ? dateOfLeaving.slice(0, 10) : null
         payload.bankName = bankName.trim() || null
