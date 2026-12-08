@@ -2,16 +2,43 @@ import type { SalaryOverride } from '../utils/salary-calculator'
 export type WorkMode = 'WFH' | 'WFO' | 'Hybrid'
 export type HrmsRole = 'employee' | 'admin'
 
+export interface DepartmentMetaOption {
+  id: number
+  code: string
+  name: string
+  color: string | null
+}
+
+export interface RoleMetaOption {
+  id: number
+  code: string
+  name: string
+  isAccessLevel: boolean
+}
+
+export interface DepartmentRoleMetaOption {
+  id: number
+  departmentId: number
+  roleId: number
+  roleCode: string
+  roleName: string
+  isAccessLevel: boolean
+}
+
 export interface ManagerOption {
   id: number
   name: string
   employeeCode: string
   department: string | null
+  departmentId?: number | null
   designation: string | null
 }
 
 export interface EmployeeMetaDto {
   departments: string[]
+  departmentOptions?: DepartmentMetaOption[]
+  roles?: RoleMetaOption[]
+  departmentRoles?: DepartmentRoleMetaOption[]
   managers: ManagerOption[]
   workStates: string[]
   workModes: string[]
@@ -24,6 +51,9 @@ export interface CreateEmployeeRequestDto {
   employeeCode?: string
   title?: string
   department?: string
+  departmentId?: number | null
+  newDepartmentName?: string | null
+  roleId?: number | null
   managerId?: number | null
   dateOfJoining: string
   dateOfLeaving?: string | null
@@ -69,6 +99,10 @@ export interface EmployeeFormState {
   title: string
   employmentType: string
   department: string
+  departmentId: string
+  newDepartmentName: string
+  roleId: string
+  hrmsRole: HrmsRole
   managerId: string
   dateOfJoining: string
   dateOfLeaving: string

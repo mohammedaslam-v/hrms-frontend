@@ -190,7 +190,7 @@ export function MyPage() {
   // The server refuses regardless — this only decides whether a button is offered.
   const canRecord = view.access === 'manager' || view.access === 'admin'
 
-  const color = (view.department && DEPT_COLOR[view.department]) || 'var(--muted2)'
+  const color = view.departmentColor || (view.department && DEPT_COLOR[view.department]) || 'var(--muted2)'
   const reportsTo = view.managerName ? `reports to ${view.managerName}` : 'reports to the board'
 
   return (

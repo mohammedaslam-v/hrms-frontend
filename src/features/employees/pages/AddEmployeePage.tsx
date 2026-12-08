@@ -14,6 +14,9 @@ import type {
 
 const DEFAULT_META: EmployeeMetaDto = {
   departments: ['Tech', 'Marketing', 'Sales', 'Curriculum', 'Operations', 'Leadership', 'People', 'HR'],
+  departmentOptions: [],
+  roles: [],
+  departmentRoles: [],
   managers: [],
   workStates: ['Karnataka', 'Maharashtra', 'Telangana', 'Delhi', 'Tamil Nadu'],
   workModes: ['WFH', 'WFO', 'Hybrid'],
@@ -38,6 +41,10 @@ export function AddEmployeePage() {
     title: '',
     employmentType: 'Employee',
     department: 'Tech',
+    departmentId: '',
+    newDepartmentName: '',
+    roleId: '',
+    hrmsRole: 'employee',
     managerId: '',
     dateOfJoining: todayIso,
     dateOfLeaving: '',
@@ -67,12 +74,20 @@ export function AddEmployeePage() {
         if (!active) return
         setMeta(data)
         setForm((prev) => {
-          const nextDept =
-            data.departments.length > 0
-              ? data.departments.includes(prev.department)
-                ? prev.department
-                : data.departments[0]
-              : prev.department
+          const deptOpts = data.departmentOptions ?? []
+          const defaultDept =
+            deptOpts.find((d) => d.name.toLowerCase() === prev.department.toLowerCase()) ??
+            deptOpts[0]
+
+          const nextDeptId = defaultDept ? String(defaultDept.id) : prev.departmentId
+          const nextDept = defaultDept ? defaultDept.name : prev.department
+
+          const mappedForDept = (data.departmentRoles ?? []).filter(
+            (dr) => defaultDept && dr.departmentId === defaultDept.id,
+          )
+          const nextRoleId =
+            prev.roleId ||
+            (mappedForDept[0] ? String(mappedForDept[0].roleId) : '')
 
           const nextCode =
             data.nextEmployeeCode && (prev.employeeCode === '' || prev.employeeCode === '762')
@@ -82,6 +97,8 @@ export function AddEmployeePage() {
           return {
             ...prev,
             department: nextDept,
+            departmentId: nextDeptId,
+            roleId: nextRoleId,
             employeeCode: nextCode,
           }
         })
@@ -142,14 +159,26 @@ export function AddEmployeePage() {
       return
     }
 
+    if (form.departmentId === '__other__' && !form.newDepartmentName.trim()) {
+      setToast({ text: 'Please enter the new department name.', tone: 'bad' })
+      return
+    }
+
     // Weekly off is all days that are NOT selected in workingDays
     const weeklyOff = ALL_DAYS.filter((d) => !form.workingDays.includes(d))
+
+    const isOtherDept = form.departmentId === '__other__'
+    const parsedDeptId = !isOtherDept && form.departmentId ? Number(form.departmentId) : null
+    const parsedRoleId = form.roleId ? Number(form.roleId) : null
 
     const payload: CreateEmployeeRequestDto = {
       fullName: trimmedName,
       employeeCode: form.employeeCode.trim() ? form.employeeCode.trim().toUpperCase() : undefined,
       title: form.title.trim() || 'Associate',
-      department: form.department,
+      department: isOtherDept ? form.newDepartmentName.trim() : form.department,
+      departmentId: parsedDeptId && Number.isFinite(parsedDeptId) ? parsedDeptId : null,
+      newDepartmentName: isOtherDept ? form.newDepartmentName.trim() : null,
+      roleId: parsedRoleId && Number.isFinite(parsedRoleId) ? parsedRoleId : null,
       managerId: form.managerId ? Number(form.managerId) : null,
       dateOfJoining: form.dateOfJoining,
       dateOfLeaving: form.dateOfLeaving || null,
@@ -161,7 +190,7 @@ export function AddEmployeePage() {
       workState: form.workState,
       openingLeave: form.openingLeave,
       employmentType: form.employmentType || 'Employee',
-      hrmsRole: 'employee',
+      hrmsRole: form.hrmsRole || 'employee',
 
       ctc: form.ctc,
       // Only when HR changed something; otherwise payroll keeps the formula.

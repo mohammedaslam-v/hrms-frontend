@@ -165,4 +165,11 @@ export const policyDoc = svg(
   </>,
 )
 
+export const building = svg(
+  <>
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M9 21v-4h6v4M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2" />
+  </>,
+)
+
 

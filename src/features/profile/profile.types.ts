@@ -56,6 +56,12 @@ export interface ProfileView {
   workEmail: string
   designation: string | null
   department: string | null
+  departmentId?: number | null
+  departmentCode?: string | null
+  departmentColor?: string | null
+  roleId?: number | null
+  portalRoleCode?: string | null
+  portalRoleName?: string | null
   workMode: WorkMode
   workState: string
   shiftStart: string

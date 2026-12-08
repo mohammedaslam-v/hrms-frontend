@@ -2,7 +2,12 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import type { ProfileView } from '../profile.types'
 import { profileApi } from '../profile.api'
 import { employeeFormApi } from '../../employees/api/employee-form.api'
-import type { ManagerOption } from '../../employees/types/employee-form.types'
+import type {
+  DepartmentMetaOption,
+  DepartmentRoleMetaOption,
+  ManagerOption,
+  RoleMetaOption,
+} from '../../employees/types/employee-form.types'
 import { useAuth } from '../../../app/auth-context'
 import { SearchableManagerSelect } from '../../employees/components/SearchableManagerSelect'
 import { MaskedInput } from '../../../shared/ui/MaskedField'
@@ -37,7 +42,13 @@ export function EditPersonalDetailsModal({
   const [employeeCode, setEmployeeCode] = useState<string>(employee.employeeCode || '')
   const [fullName, setFullName] = useState<string>(employee.fullName || '')
   const [designation, setDesignation] = useState<string>(employee.designation || '')
-  const [department, setDepartment] = useState<string>(employee.department || '')
+  const [departmentId, setDepartmentId] = useState<string>(
+    employee.departmentId ? String(employee.departmentId) : '',
+  )
+  const [newDepartmentName, setNewDepartmentName] = useState<string>('')
+  const [portalRoleId, setPortalRoleId] = useState<string>(
+    employee.roleId ? String(employee.roleId) : '',
+  )
 
   // Basic Personal & Contact Details
   const [email, setEmail] = useState<string>(employee.workEmail || '')
@@ -128,8 +139,11 @@ export function EditPersonalDetailsModal({
   const [homeLat, setHomeLat] = useState<string>(initialHomeLat)
   const [homeLng, setHomeLng] = useState<string>(initialHomeLng)
 
-  // Manager List for searchable dropdown
+  // Meta options for searchable manager, department & role dropdowns
   const [managers, setManagers] = useState<ManagerOption[]>([])
+  const [departmentOptions, setDepartmentOptions] = useState<DepartmentMetaOption[]>([])
+  const [roleOptions, setRoleOptions] = useState<RoleMetaOption[]>([])
+  const [departmentRoles, setDepartmentRoles] = useState<DepartmentRoleMetaOption[]>([])
   const [loadingManagers, setLoadingManagers] = useState<boolean>(false)
 
   const [submitting, setSubmitting] = useState<boolean>(false)
@@ -142,10 +156,14 @@ export function EditPersonalDetailsModal({
     employeeFormApi
       .fetchMeta()
       .then((meta) => {
-        if (active && meta?.managers) {
+        if (!active || !meta) return
+        if (meta.managers) {
           const filtered = meta.managers.filter((m) => m.id !== employee.employeeId)
           setManagers(filtered)
         }
+        if (meta.departmentOptions) setDepartmentOptions(meta.departmentOptions)
+        if (meta.roles) setRoleOptions(meta.roles)
+        if (meta.departmentRoles) setDepartmentRoles(meta.departmentRoles)
       })
       .catch((err: unknown) => {
         console.warn('Could not load manager options for selector:', err)
@@ -283,10 +301,20 @@ export function EditPersonalDetailsModal({
       }
 
       if (isAdmin) {
+        if (departmentId === '__other__' && !newDepartmentName.trim()) {
+          setError('Please enter the new department name.')
+          setSubmitting(false)
+          return
+        }
         payload.employeeCode = employeeCode.trim().toUpperCase()
         payload.fullName = fullName.trim()
         payload.designation = designation.trim() || null
-        payload.department = department.trim() || null
+        if (departmentId === '__other__') {
+          payload.newDepartmentName = newDepartmentName.trim()
+        } else {
+          payload.departmentId = departmentId ? Number(departmentId) : null
+        }
+        payload.roleId = portalRoleId ? Number(portalRoleId) : null
         payload.role = role
         payload.managerId = managerId ? Number(managerId) : null
         payload.shiftStart = shiftStart
@@ -732,20 +760,109 @@ export function EditPersonalDetailsModal({
                     <label htmlFor="empDept" style={labelStyle}>
                       Department
                     </label>
-                    <input
+                    <select
                       id="empDept"
-                      type="text"
-                      placeholder="e.g. Tech, Sales, Operations"
-                      value={department}
-                      onChange={(e) => setDepartment(e.target.value)}
+                      value={departmentId}
+                      onChange={(e) => {
+                        const nextVal = e.target.value
+                        setDepartmentId(nextVal)
+                        if (nextVal !== '__other__') {
+                          setNewDepartmentName('')
+                        }
+                      }}
                       style={inputStyle}
-                    />
+                    >
+                      <option value="">No department</option>
+                      {departmentId &&
+                        departmentId !== '__other__' &&
+                        !departmentOptions.some((d) => String(d.id) === departmentId) &&
+                        employee.department && (
+                          <option value={departmentId}>{employee.department}</option>
+                        )}
+                      {departmentOptions.map((d) => (
+                        <option key={d.id} value={String(d.id)}>
+                          {d.name}
+                        </option>
+                      ))}
+                      <option value="__other__">+ Other (Add new department)</option>
+                    </select>
                   </div>
 
-                  {/* HRMS Role */}
+                  {departmentId === '__other__' && (
+                    <div className="f">
+                      <label htmlFor="empNewDept" style={labelStyle}>
+                        New department name *
+                      </label>
+                      <input
+                        id="empNewDept"
+                        type="text"
+                        placeholder="e.g. Data Science"
+                        value={newDepartmentName}
+                        onChange={(e) => setNewDepartmentName(e.target.value)}
+                        style={inputStyle}
+                      />
+                    </div>
+                  )}
+
+                  {/* Portal Role (roles table -> admins.role_id & hrms_employees.role_id) */}
+                  <div className="f">
+                    <label htmlFor="empPortalRole" style={labelStyle}>
+                      Portal role (Admin panel)
+                    </label>
+                    <select
+                      id="empPortalRole"
+                      value={portalRoleId}
+                      onChange={(e) => setPortalRoleId(e.target.value)}
+                      style={inputStyle}
+                    >
+                      <option value="">Not assigned</option>
+                      {(() => {
+                        const deptNum =
+                          departmentId && departmentId !== '__other__' ? Number(departmentId) : null
+                        const mappedIds = new Set(
+                          deptNum
+                            ? departmentRoles
+                                .filter((dr) => dr.departmentId === deptNum)
+                                .map((dr) => dr.roleId)
+                            : [],
+                        )
+                        const mapped = roleOptions.filter((r) => mappedIds.has(r.id))
+                        const others = roleOptions.filter((r) => !mappedIds.has(r.id))
+                        if (mapped.length > 0) {
+                          return (
+                            <>
+                              <optgroup label="Mapped to department">
+                                {mapped.map((r) => (
+                                  <option key={r.id} value={String(r.id)}>
+                                    {r.name} ({r.code})
+                                  </option>
+                                ))}
+                              </optgroup>
+                              {others.length > 0 && (
+                                <optgroup label="Other roles">
+                                  {others.map((r) => (
+                                    <option key={r.id} value={String(r.id)}>
+                                      {r.name} ({r.code})
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              )}
+                            </>
+                          )
+                        }
+                        return roleOptions.map((r) => (
+                          <option key={r.id} value={String(r.id)}>
+                            {r.name} ({r.code})
+                          </option>
+                        ))
+                      })()}
+                    </select>
+                  </div>
+
+                  {/* HRMS Access Role */}
                   <div className="f">
                     <label htmlFor="empRole" style={labelStyle}>
-                      HRMS role *
+                      HRMS access *
                     </label>
                     <select
                       id="empRole"

@@ -139,7 +139,7 @@ function Row({
   onEditLocations: (member: DirectoryMember) => void
   onOpen: (id: number) => void
 }) {
-  const colour = (member.department && DEPT_COLOR[member.department]) || 'var(--muted2)'
+  const colour = member.departmentColor || (member.department && DEPT_COLOR[member.department]) || 'var(--muted2)'
   const hasLeft = hasExited(member, today)
 
   return (

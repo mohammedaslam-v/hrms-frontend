@@ -9,6 +9,42 @@ interface PersonalRoleCardProps {
 }
 
 export function PersonalRoleCard({ form, meta, onChange }: PersonalRoleCardProps) {
+  const deptOptions = meta.departmentOptions ?? []
+  const allRoles = meta.roles ?? []
+  const deptRoles = meta.departmentRoles ?? []
+
+  const selectedDeptIdNum =
+    form.departmentId && form.departmentId !== '__other__' ? Number(form.departmentId) : null
+
+  const mappedRoleIds = new Set(
+    selectedDeptIdNum
+      ? deptRoles.filter((dr) => dr.departmentId === selectedDeptIdNum).map((dr) => dr.roleId)
+      : [],
+  )
+  const mappedRoles = allRoles.filter((r) => mappedRoleIds.has(r.id))
+  const otherRoles = allRoles.filter((r) => !mappedRoleIds.has(r.id))
+
+  const handleDepartmentSelect = (val: string) => {
+    onChange('departmentId', val)
+    if (val === '__other__') {
+      onChange('department', '')
+      return
+    }
+    const chosen = deptOptions.find((d) => String(d.id) === val)
+    onChange('department', chosen?.name ?? '')
+    onChange('newDepartmentName', '')
+
+    // If the currently chosen role isn't mapped to the newly selected department,
+    // default to the first mapped role for that department.
+    const nextMapped = deptRoles.filter((dr) => String(dr.departmentId) === val)
+    if (nextMapped.length > 0) {
+      const stillValid = nextMapped.some((dr) => String(dr.roleId) === form.roleId)
+      if (!stillValid) {
+        onChange('roleId', String(nextMapped[0].roleId))
+      }
+    }
+  }
+
   return (
     <>
       <div className="formhead">Personal &amp; role</div>
@@ -61,17 +97,89 @@ export function PersonalRoleCard({ form, meta, onChange }: PersonalRoleCardProps
         </div>
 
         <div className="f">
-          <label>Department</label>
+          <label htmlFor="nDept">Department</label>
           <select
             id="nDept"
-            value={form.department}
-            onChange={(e) => onChange('department', e.target.value)}
+            value={form.departmentId}
+            onChange={(e) => handleDepartmentSelect(e.target.value)}
           >
-            {meta.departments.map((dept) => (
-              <option key={dept} value={dept}>
-                {dept}
-              </option>
-            ))}
+            {deptOptions.length > 0 ? (
+              deptOptions.map((dept) => (
+                <option key={dept.id} value={String(dept.id)}>
+                  {dept.name}
+                </option>
+              ))
+            ) : (
+              meta.departments.map((dept) => (
+                <option key={dept} value={dept}>
+                  {dept}
+                </option>
+              ))
+            )}
+            <option value="__other__">+ Other (Add new department)</option>
+          </select>
+        </div>
+
+        {form.departmentId === '__other__' && (
+          <div className="f">
+            <label htmlFor="nNewDept">New department name *</label>
+            <input
+              id="nNewDept"
+              type="text"
+              placeholder="e.g. Data Science"
+              value={form.newDepartmentName}
+              onChange={(e) => onChange('newDepartmentName', e.target.value)}
+              required
+            />
+          </div>
+        )}
+
+        <div className="f">
+          <label htmlFor="nPortalRole">Portal role (Admin panel)</label>
+          <select
+            id="nPortalRole"
+            value={form.roleId}
+            onChange={(e) => onChange('roleId', e.target.value)}
+          >
+            <option value="">Default (CSR / Admin)</option>
+            {mappedRoles.length > 0 ? (
+              <>
+                <optgroup label="Mapped to department">
+                  {mappedRoles.map((r) => (
+                    <option key={r.id} value={String(r.id)}>
+                      {r.name} ({r.code})
+                    </option>
+                  ))}
+                </optgroup>
+                {otherRoles.length > 0 && (
+                  <optgroup label="Other roles">
+                    {otherRoles.map((r) => (
+                      <option key={r.id} value={String(r.id)}>
+                        {r.name} ({r.code})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </>
+            ) : (
+              allRoles.map((r) => (
+                <option key={r.id} value={String(r.id)}>
+                  {r.name} ({r.code})
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
+        <div className="f">
+          <label htmlFor="nHrmsRole">HRMS access *</label>
+          <select
+            id="nHrmsRole"
+            value={form.hrmsRole}
+            onChange={(e) => onChange('hrmsRole', e.target.value as 'employee' | 'admin')}
+          >
+            <option value="employee">Employee</option>
+            <option value="admin">Admin</option>
           </select>
         </div>
 

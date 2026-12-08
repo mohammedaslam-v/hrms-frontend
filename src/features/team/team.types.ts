@@ -6,6 +6,10 @@ export interface DirectoryMember {
   fullName: string
   designation: string | null
   department: string | null
+  departmentId?: number | null
+  departmentColor?: string | null
+  roleId?: number | null
+  portalRoleName?: string | null
   managerName: string | null
   workMode: WorkMode
   shiftStart: string

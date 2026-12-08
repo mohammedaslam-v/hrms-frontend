@@ -15,6 +15,8 @@ export const DEPT_COLOR: Record<string, string> = {
   People: '#34C77B',
 }
 
-/** The colour for a department, or a neutral for one that is unset or unknown. */
-export const deptColor = (department: string | null | undefined): string =>
-  (department && DEPT_COLOR[department]) || 'var(--muted2)'
+/** The colour for a department, preferring an explicit DB color, else falling back to the design map or neutral. */
+export const deptColor = (
+  department: string | null | undefined,
+  customColor?: string | null,
+): string => customColor || (department && DEPT_COLOR[department]) || 'var(--muted2)'
