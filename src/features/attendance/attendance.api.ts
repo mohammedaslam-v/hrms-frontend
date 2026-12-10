@@ -116,7 +116,7 @@ export const attendanceApi = {
   /**
    * Activities tab: per person per day, panel time and recorded activities.
    * The server decides who is visible (admin: everyone; manager: direct
-   * reports, plus Sales/Operations two levels down).
+   * reports, plus Sales two levels down).
    */
   getActivities: (params: { from: string; to: string; employeeIds?: number[]; department?: string }) => {
     const q = new URLSearchParams()
