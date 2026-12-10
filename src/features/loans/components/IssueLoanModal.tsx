@@ -14,7 +14,7 @@ function formatInr(n: number): string {
 }
 
 export function IssueLoanModal({ meta, submitting, onClose, onSubmit }: IssueLoanModalProps) {
-  const maxTenure = meta.maxTenureMonths || 3
+  const maxTenure = meta.maxTenureMonths || 6
   const [employeeId, setEmployeeId] = useState<number | ''>('')
   const [principal, setPrincipal] = useState<number>(30000)
   const [tenureMonths, setTenureMonths] = useState<number>(Math.min(3, maxTenure))
