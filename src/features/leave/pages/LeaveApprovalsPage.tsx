@@ -34,6 +34,19 @@ const STATUS_OPTIONS: CustomSelectOption<StatusFilter>[] = [
   { value: 'cancelled', label: 'Cancelled', dotColor: '#a8a29e' },
 ]
 
+function formatSeniorApproverLabel(
+  department?: string | null,
+  grandManagerName?: string | null,
+  short = false,
+): string {
+  const dept = (department ?? '').trim().toLowerCase()
+  const base = short ? 'Senior Mgr' : 'Senior Manager'
+  const mgrPart = grandManagerName ? `${base} (${grandManagerName})` : base
+  if (dept === 'sales') return `${mgrPart} / Admin / Rhea`
+  if (dept === 'tsm' && !grandManagerName) return `${base} (Jasprakash) / Admin`
+  return `${mgrPart} / Admin`
+}
+
 export function LeaveApprovalsPage() {
   const [view, setView] = useState<ApprovalsView | null>(null)
   const [tab, setTab] = useState<Tab>('pending')
@@ -580,8 +593,8 @@ export function LeaveApprovalsPage() {
                                 {p.awaitingApproval === 'direct'
                                   ? `Waiting on: Direct Mgr${p.directManagerName ? ` (${p.directManagerName})` : ''}`
                                   : p.awaitingApproval === 'senior'
-                                  ? `Waiting on: Senior Mgr${p.grandManagerName ? ` (${p.grandManagerName})` : ''} / Admin / Rhea`
-                                  : 'Waiting on: Direct Mgr & Senior Mgr / Admin / Rhea'}
+                                  ? `Waiting on: ${formatSeniorApproverLabel(p.department, p.grandManagerName, true)}`
+                                  : `Waiting on: Direct Mgr & ${formatSeniorApproverLabel(p.department, p.grandManagerName, true)}`}
                               </div>
                             </div>
                           )}
@@ -832,7 +845,8 @@ export function LeaveApprovalsPage() {
                 </div>
               ) : (
                 <div className="notice blue" style={{ marginBottom: 10 }}>
-                  <b>2-Level Approval (Sales):</b> This request requires 2 approvals (Direct Manager and Senior Manager / Admin / Rhea).
+                  <b>2-Level Approval ({actionConfirmation.item.department || '2-Level'}):</b> This request requires 2 approvals (Direct Manager and{' '}
+                  {formatSeniorApproverLabel(actionConfirmation.item.department, actionConfirmation.item.grandManagerName)}).
                   Your approval will record <b>Approval 1 of 2</b>. The leave will remain pending until the 2nd approval is completed.
                 </div>
               )
