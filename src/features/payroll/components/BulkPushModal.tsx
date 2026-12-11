@@ -39,7 +39,7 @@ export const BulkPushModal: React.FC<BulkPushModalProps> = ({
       await onConfirm(mode);
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Failed to submit batch payout');
+      setError(err.message || 'Could not send the authorization code.');
       setSubmitting(false);
     }
   };
@@ -132,6 +132,9 @@ export const BulkPushModal: React.FC<BulkPushModalProps> = ({
             <span style={{ fontWeight: 800, color: '#0284c7', fontSize: '16px' }}>
               {formatInr(totalAmount)}
             </span>
+          </div>
+          <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--muted, #64748b)' }}>
+            Next, a 6-digit code goes to your admin email. One code authorizes the whole batch.
           </div>
           {missingBankCount > 0 && (
             <div style={{ marginTop: '10px', padding: '8px 10px', background: '#fffbeb', borderRadius: '6px', color: '#b45309', fontSize: '12px' }}>
@@ -239,7 +242,7 @@ export const BulkPushModal: React.FC<BulkPushModalProps> = ({
                 gap: '8px',
               }}
             >
-              {submitting ? 'Submitting to Razorpay...' : `Push ${selectedEmployees.length} Payments`}
+              {submitting ? 'Sending code…' : `Continue: email me a code`}
             </button>
           </div>
         </form>

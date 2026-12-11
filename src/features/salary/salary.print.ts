@@ -1,5 +1,13 @@
 import { formatInr } from '../../shared/lib/format'
-import type { CompanySalaryConfig, SalarySlip } from './salary.types'
+import type { CompanySalaryConfig, SalarySlip, SlipLine } from './salary.types'
+import { baseRetainer, extraLines } from './salary.lines'
+
+/** HR types these labels; never write them into the page as HTML. */
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
+const lineRows = (lines: SlipLine[]): string =>
+  lines.map((l) => `<div class="kv"><b>${escapeHtml(l.label)}</b><span>${formatInr(l.amount)}</span></div>`).join('')
 
 export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig) {
   const w = window.open('', '_blank', 'width=980,height=760')
@@ -9,10 +17,12 @@ export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig
   }
 
   const isContractor = slip.isContractor
+  const extras = extraLines(slip)
+  const isPaid = slip.status === 'Paid'
 
   const earnRows = isContractor
     ? `
-      <div class="kv"><b>Professional Retainer Fee</b><span>${formatInr(slip.earnings.gross - slip.earnings.arrears)}</span></div>
+      <div class="kv"><b>Professional Retainer Fee</b><span>${formatInr(baseRetainer(slip))}</span></div>
     `
     : `
       <div class="kv"><b>Basic salary</b><span>${formatInr(slip.earnings.basic)}</span></div>
@@ -237,7 +247,7 @@ export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig
         </div>
         <div>
           <div class="slip-title">${isContractor ? 'Consultancy Retainer Statement' : 'Salary Slip'}</div>
-          <div class="slip-month">${slip.monthLabel}</div>
+          <div class="slip-month">${slip.monthLabel}${isPaid ? '' : ' · PROVISIONAL'}</div>
         </div>
       </div>
     </div>
@@ -265,11 +275,13 @@ export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig
           <h4>${isContractor ? 'Professional Fees' : 'Earnings'}</h4>
           ${earnRows}
           ${arrearsRow}
+          ${lineRows(extras.earnings)}
           <div class="kv total"><b>${isContractor ? 'Gross Invoiced' : 'Gross earnings'}</b><span>${formatInr(slip.earnings.gross)}</span></div>
         </div>
         <div>
           <h4>Deductions</h4>
           ${dedRows}
+          ${lineRows(extras.deductions)}
           <div class="kv total"><b>Total deductions</b><span>${formatInr(slip.deductions.total)}</span></div>
         </div>
       </div>
@@ -286,7 +298,7 @@ export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig
 
       <p class="hint">
         Computer generated statement — no signature required. Income tax computed under the new regime (section 115BAC) for FY ${company.fy}.
-        ${slip.isFrozen ? ' · Frozen payroll snapshot.' : ' · Estimated real-time computation.'}
+        ${isPaid ? ' · Paid; figures are final.' : ' · Provisional; figures may change until paid.'}
       </p>
     </div>
   </div>

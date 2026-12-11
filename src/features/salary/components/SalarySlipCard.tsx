@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { formatInr } from '../../../shared/lib/format'
 import { EyeToggleIcon, MaskedValue } from '../../../shared/ui/MaskedField'
 import type { CompanySalaryConfig, SalarySlip } from '../salary.types'
+import { baseRetainer, extraLines } from '../salary.lines'
 
 const isEmptyField = (val?: string | null): boolean =>
   !val || val.trim() === '' || val.trim() === '—' || val.trim() === '-' || val.trim().toLowerCase() === 'not on file'
@@ -13,6 +14,8 @@ interface SalarySlipCardProps {
   loading?: boolean
   onMonthChange: (month: string) => void
   onDownload: () => void
+  /** Admin viewing someone else's pay: opens Edit pay for this month. */
+  onEditPay?: () => void
 }
 
 export function SalarySlipCard({
@@ -22,9 +25,11 @@ export function SalarySlipCard({
   loading = false,
   onMonthChange,
   onDownload,
+  onEditPay,
 }: SalarySlipCardProps) {
   const [showAllSalary, setShowAllSalary] = useState(false)
   const [showNetPay, setShowNetPay] = useState(false)
+  const extras = slip ? extraLines(slip) : { earnings: [], deductions: [] }
 
   const toggleAllSalary = () => {
     const next = !showAllSalary
@@ -116,6 +121,19 @@ export function SalarySlipCard({
           </div>
         </div>
 
+        <div style={{ display: 'flex', gap: 8 }}>
+        {onEditPay && (
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={onEditPay}
+            disabled={loading}
+            style={{ height: 36 }}
+            title="Add incentive, bonus or deductions, or change LOP days for this month"
+          >
+            ✎ Edit pay
+          </button>
+        )}
         <button
           type="button"
           className="btn primary"
@@ -140,6 +158,7 @@ export function SalarySlipCard({
           </svg>
           Download Payslip
         </button>
+        </div>
       </div>
 
       {!slip ? (
@@ -180,21 +199,24 @@ export function SalarySlipCard({
                 </div>
                 <small style={{ fontWeight: 600, color: 'var(--ink2)' }}>
                   {slip.monthLabel}
-                  {slip.isFrozen && (
-                    <span
-                      style={{
-                        marginLeft: 6,
-                        padding: '1px 6px',
-                        background: 'var(--green-soft, #e8f6ef)',
-                        color: 'var(--green, #0f9d63)',
-                        borderRadius: 4,
-                        fontSize: 10,
-                        fontWeight: 700,
-                      }}
-                    >
-                      Paid
-                    </span>
-                  )}
+                  <span
+                    title={
+                      slip.status === 'Paid'
+                        ? 'Paid to the bank. These figures are final.'
+                        : 'Not paid yet. These figures may still change.'
+                    }
+                    style={{
+                      marginLeft: 6,
+                      padding: '1px 6px',
+                      background: slip.status === 'Paid' ? 'var(--green-soft, #e8f6ef)' : '#fef3c7',
+                      color: slip.status === 'Paid' ? 'var(--green, #0f9d63)' : '#b45309',
+                      borderRadius: 4,
+                      fontSize: 10,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {slip.status === 'Paid' ? 'Paid' : 'Provisional'}
+                  </span>
                 </small>
               </div>
             </div>
@@ -285,7 +307,7 @@ export function SalarySlipCard({
                     <span>
                       <MaskedValue
                         key={`retainer-${showAllSalary}`}
-                        value={formatInr(slip.earnings.gross - slip.earnings.arrears)}
+                        value={formatInr(baseRetainer(slip))}
                         label="Professional Retainer Fee"
                         defaultVisible={showAllSalary}
                       />
@@ -341,6 +363,19 @@ export function SalarySlipCard({
                     </span>
                   </div>
                 )}
+                {extras.earnings.map((l, i) => (
+                  <div className="kv" key={`e-${i}-${l.label}`}>
+                    <b>{l.label}</b>
+                    <span>
+                      <MaskedValue
+                        key={`xe-${i}-${showAllSalary}`}
+                        value={formatInr(l.amount)}
+                        label={l.label}
+                        defaultVisible={showAllSalary}
+                      />
+                    </span>
+                  </div>
+                ))}
                 <div className="kv total">
                   <b>{slip.isContractor ? 'Gross Invoiced' : 'Gross earnings'}</b>
                   <span>
@@ -418,6 +453,19 @@ export function SalarySlipCard({
                     </span>
                   </div>
                 )}
+                {extras.deductions.map((l, i) => (
+                  <div className="kv" key={`d-${i}-${l.label}`}>
+                    <b>{l.label}</b>
+                    <span>
+                      <MaskedValue
+                        key={`xd-${i}-${showAllSalary}`}
+                        value={formatInr(l.amount)}
+                        label={l.label}
+                        defaultVisible={showAllSalary}
+                      />
+                    </span>
+                  </div>
+                ))}
                 <div className="kv total">
                   <b>Total deductions</b>
                   <span>
@@ -575,7 +623,7 @@ export function SalarySlipCard({
               }}
             >
               Computer generated statement — no signature required. Income tax computed under the new regime (section 115BAC) for FY {company.fy}.
-              {slip.isFrozen ? ' · Settled snapshot.' : ' · Live computed projection.'}
+              {slip.status === 'Paid' ? ' · Paid; figures are final.' : ' · Provisional; may change until paid.'}
             </p>
           </div>
         </div>

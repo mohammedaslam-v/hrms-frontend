@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { PageHero } from '../../../shared/ui/PageHero'
 import { MaskedValue } from '../../../shared/ui/MaskedField'
 import { formatInr } from '../../../shared/lib/format'
@@ -12,6 +12,7 @@ import { PayslipHistoryCard } from '../components/PayslipHistoryCard'
 import { SalarySlipCard } from '../components/SalarySlipCard'
 import { EmployeeReimbursementsTab } from '../../reimbursement/components/EmployeeReimbursementsTab'
 import { EmployeeLoanTab } from '../../loans'
+import { EditPayModal } from '../../payroll/components/EditPayModal'
 
 export function MySalaryPage() {
   const { id } = useParams<{ id?: string }>()
@@ -19,8 +20,13 @@ export function MySalaryPage() {
   const employeeId = id ? Number(id) : undefined
   const isSelf = !employeeId
 
+  const [searchParams] = useSearchParams()
   const currentMonthKey = new Date().toISOString().slice(0, 7)
-  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey)
+  // The Payroll page's Slip link opens the month it was looking at.
+  const monthParam = searchParams.get('month')
+  const initialMonth = monthParam && /^\d{4}-\d{2}$/.test(monthParam) ? monthParam : currentMonthKey
+  const [selectedMonth, setSelectedMonth] = useState<string>(initialMonth)
+  const [editingPay, setEditingPay] = useState(false)
   const [activeTab, setActiveTab] = useState<'salary' | 'reimbursements' | 'loans'>('salary')
   const [view, setView] = useState<MySalaryView | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
@@ -202,6 +208,9 @@ export function MySalaryPage() {
                 loading={loading}
                 onMonthChange={handleMonthChange}
                 onDownload={handleDownloadCurrent}
+                onEditPay={
+                  view.isAdmin && !isSelf && employeeId && slip ? () => setEditingPay(true) : undefined
+                }
               />
             </div>
 
@@ -224,6 +233,16 @@ export function MySalaryPage() {
         <EmployeeLoanTab
           employeeId={employeeId}
           employeeName={slip?.employee?.name}
+        />
+      )}
+
+      {editingPay && employeeId && (
+        <EditPayModal
+          employeeId={employeeId}
+          monthKey={selectedMonth}
+          monthLabel={slip?.monthLabel}
+          onSaved={() => void loadData(selectedMonth)}
+          onClose={() => setEditingPay(false)}
         />
       )}
     </div>

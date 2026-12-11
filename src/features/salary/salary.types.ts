@@ -18,14 +18,26 @@ export interface SalarySlipEarnings {
   special: number
   /** + arrears / − recovery for months already paid. Included in gross. */
   arrears: number
+  /** One-off amounts HR added for the month. Included in gross; no PF on them. */
+  incentive: number
+  bonus: number
+  otherEarnings: SlipLine[]
   gross: number
+}
+
+export interface SlipLine {
+  label: string
+  amount: number
 }
 
 export interface SalarySlipDeductions {
   employeePf: number
   professionalTax: number
   tds: number
+  /** Extra TDS the month's one-off earnings cause. */
+  oneOffTds: number
   loanEmi: number
+  otherDeductions: SlipLine[]
   total: number
 }
 
@@ -59,6 +71,8 @@ export interface SalarySlip {
   netPayWords: string
   employer: SalarySlipEmployer
   ytd: SalarySlipYtd
+  /** Paid = the bank confirmed this slip; Provisional = may still change. */
+  status: 'Paid' | 'Provisional'
   isFrozen: boolean
 }
 
@@ -115,6 +129,10 @@ export interface CompanySalaryConfig {
 }
 
 export interface MySalaryView {
+  /** The viewer is an admin: may edit pay for this employee from the Payroll page. */
+  isAdmin: boolean
+  /** The pay is a dummy figure, not the real salary; payouts refuse it. */
+  isPlaceholderPay: boolean
   slip: SalarySlip | null
   annualStructure: AnnualStructureView
   history: PayslipHistoryItem[]

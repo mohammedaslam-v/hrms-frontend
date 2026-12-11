@@ -14,6 +14,7 @@ import { MonthCalendarCard, TodayCard } from '../../attendance'
 import { AdminLifecycleControls } from '../components/AdminLifecycleControls'
 import { OnLeaveTodayBanner } from '../components/OnLeaveTodayBanner'
 import { EditPersonalDetailsModal } from '../components/EditPersonalDetailsModal'
+import { BankAccountModal, RevealAccount } from '../../bank'
 import { Toast, type ToastMessage } from '../../../shared/ui/Toast'
 import { WORK_MODE_CLASS, type ProfileView, type WorkMode } from '../profile.types'
 import {
@@ -94,6 +95,7 @@ export function MyPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showEditDetails, setShowEditDetails] = useState(false)
+  const [showBank, setShowBank] = useState(false)
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const [adminBypassed, setAdminBypassed] = useState(false)
   const [popupDismissed, setPopupDismissed] = useState(false)
@@ -483,23 +485,36 @@ export function MyPage() {
                 {view.confirmationDate && (
                   <Row label="Confirmation date" value={fmtDate(view.confirmationDate)} />
                 )}
-                {(view.bankName || view.accountNo) && (
-                  <Row
-                    label="Bank details"
-                    value={
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                        {view.bankName && <span>{view.bankName}</span>}
-                        {view.accountNo && (
-                          <>
-                            {view.bankName && <span>·</span>}
-                            <span>A/C:</span>
+                <Row
+                  label="Bank details"
+                  value={
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      {view.bankName && <span>{view.bankName}</span>}
+                      {view.accountNo && (
+                        <>
+                          {view.bankName && <span>·</span>}
+                          <span>A/C:</span>
+                          {view.isSelf ? (
                             <MaskedValue value={view.accountNo} label="Bank account number" monospace />
-                          </>
-                        )}
-                      </span>
-                    }
-                  />
-                )}
+                          ) : (
+                            <RevealAccount employeeId={view.employeeId} masked={view.accountNo} />
+                          )}
+                        </>
+                      )}
+                      {!view.bankName && !view.accountNo && <span>Not on file</span>}
+                      {!view.isSelf && (
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ padding: '2px 8px', fontSize: 12 }}
+                          onClick={() => setShowBank(true)}
+                        >
+                          {view.accountNo ? 'Change / history' : 'Add'}
+                        </button>
+                      )}
+                    </span>
+                  }
+                />
                 {view.uan && <Row label="UAN" value={view.uan} masked />}
                 {view.pfNumber && <Row label="PF number" value={view.pfNumber} masked />}
               </>
@@ -601,6 +616,14 @@ export function MyPage() {
           missingDocs={missingRequiredDocs}
         />
       </div>
+
+      {showBank && view && (
+        <BankAccountModal
+          employeeId={view.employeeId}
+          onClose={() => setShowBank(false)}
+          onChanged={() => void load(true)}
+        />
+      )}
 
       {showEditDetails && view && (
         <EditPersonalDetailsModal

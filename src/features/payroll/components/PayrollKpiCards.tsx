@@ -66,6 +66,25 @@ export const PayrollKpiCards: React.FC<PayrollKpiCardsProps> = ({ kpis }) => {
         </div>
       </div>
 
+      {/* Incentives & bonus added this month */}
+      <div style={{
+        background: 'var(--card, #fff)',
+        border: '1px solid var(--line, #e2e8f0)',
+        borderRadius: '12px',
+        padding: '16px 20px',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+      }}>
+        <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted, #64748b)', marginBottom: '6px' }}>
+          Incentives &amp; Bonus
+        </div>
+        <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--ink, #0f172a)' }}>
+          {formatInr(kpis.incentives ?? 0)}
+        </div>
+        <div style={{ fontSize: '12px', color: 'var(--muted, #64748b)', marginTop: '4px' }}>
+          Added on top of salary
+        </div>
+      </div>
+
       {/* 4. Disbursed via Razorpay */}
       <div style={{
         background: 'var(--card, #fff)',

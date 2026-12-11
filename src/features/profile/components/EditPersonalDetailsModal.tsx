@@ -114,9 +114,6 @@ export function EditPersonalDetailsModal({
     : ''
   const [dateOfLeaving, setDateOfLeaving] = useState<string>(initialExitDate)
 
-  const [bankName, setBankName] = useState<string>(employee.bankName || '')
-  const [accountNo, setAccountNo] = useState<string>(employee.accountNo || '')
-  const [ifscCode, setIfscCode] = useState<string>(employee.ifscCode || '')
   const [uan, setUan] = useState<string>(employee.uan || '')
   const [pfNumber, setPfNumber] = useState<string>(employee.pfNumber || '')
 
@@ -274,10 +271,6 @@ export function EditPersonalDetailsModal({
         setError('Leave balance must be a non-negative number.')
         return
       }
-      if (ifscCode.trim() && ifscCode.trim().length < 4) {
-        setError('Please enter a valid IFSC code.')
-        return
-      }
     }
 
     setSubmitting(true)
@@ -326,9 +319,6 @@ export function EditPersonalDetailsModal({
         }
         payload.confirmationDate = confirmationDate ? confirmationDate.slice(0, 10) : null
         payload.dateOfLeaving = dateOfLeaving ? dateOfLeaving.slice(0, 10) : null
-        payload.bankName = bankName.trim() || null
-        payload.accountNo = accountNo.trim() || null
-        payload.ifscCode = ifscCode.trim() ? ifscCode.trim().toUpperCase() : null
         payload.uan = uan.trim() || null
         payload.pfNumber = pfNumber.trim() || null
       }
@@ -991,52 +981,9 @@ export function EditPersonalDetailsModal({
                     <span>🏦 Statutory &amp; Bank Details</span>
                   </div>
 
-                  {/* Bank Name */}
-                  <div className="f">
-                    <label htmlFor="bankName" style={labelStyle}>
-                      Bank name
-                    </label>
-                    <input
-                      id="bankName"
-                      type="text"
-                      placeholder="e.g. HDFC Bank, ICICI Bank"
-                      value={bankName}
-                      onChange={(e) => setBankName(e.target.value)}
-                      maxLength={128}
-                      style={inputStyle}
-                    />
-                  </div>
-
-                  {/* Account Number */}
-                  <div className="f">
-                    <label htmlFor="accountNo" style={labelStyle}>
-                      Account number
-                    </label>
-                    <MaskedInput
-                      id="accountNo"
-                      label="Account number"
-                      placeholder="e.g. 50100234567890"
-                      value={accountNo}
-                      onChange={(e) => setAccountNo(e.target.value)}
-                      maxLength={40}
-                      style={inputStyle}
-                    />
-                  </div>
-
-                  {/* IFSC Code */}
-                  <div className="f">
-                    <label htmlFor="ifscCode" style={labelStyle}>
-                      IFSC code
-                    </label>
-                    <input
-                      id="ifscCode"
-                      type="text"
-                      placeholder="e.g. HDFC0001234"
-                      value={ifscCode}
-                      onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
-                      maxLength={20}
-                      style={{ ...inputStyle, textTransform: 'uppercase' }}
-                    />
+                  <div className="f" style={{ gridColumn: '1 / -1', fontSize: 12.5, color: 'var(--muted, #64748b)' }}>
+                    Bank details are changed from this employee's page: <b>Bank details → Change bank account</b>. It needs a
+                    code from your email, and the employee and HR are told.
                   </div>
 
                   {/* Confirmation Date */}
