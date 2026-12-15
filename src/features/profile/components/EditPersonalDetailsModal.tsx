@@ -13,6 +13,7 @@ import { SearchableManagerSelect } from '../../employees/components/SearchableMa
 import { MaskedInput } from '../../../shared/ui/MaskedField'
 import { LocationFields } from './LocationFields'
 import { checkLocationChange } from './location-check'
+import { EMPLOYEE_CATEGORIES } from '../../../shared/lib/categories'
 
 const DAYS_OF_WEEK = [
   { key: 'Mon', label: 'Mon' },
@@ -46,6 +47,7 @@ export function EditPersonalDetailsModal({
     employee.departmentId ? String(employee.departmentId) : '',
   )
   const [newDepartmentName, setNewDepartmentName] = useState<string>('')
+  const [category, setCategory] = useState<string>(employee.category || '')
   const [portalRoleId, setPortalRoleId] = useState<string>(
     employee.roleId ? String(employee.roleId) : '',
   )
@@ -307,6 +309,7 @@ export function EditPersonalDetailsModal({
         } else {
           payload.departmentId = departmentId ? Number(departmentId) : null
         }
+        payload.category = category || null
         payload.roleId = portalRoleId ? Number(portalRoleId) : null
         payload.role = role
         payload.managerId = managerId ? Number(managerId) : null
@@ -793,6 +796,26 @@ export function EditPersonalDetailsModal({
                       />
                     </div>
                   )}
+
+                  {/* Category */}
+                  <div className="f">
+                    <label htmlFor="empCategory" style={labelStyle}>
+                      Category
+                    </label>
+                    <select
+                      id="empCategory"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      style={inputStyle}
+                    >
+                      <option value="">Not assigned</option>
+                      {EMPLOYEE_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
                   {/* Portal Role (roles table -> admins.role_id & hrms_employees.role_id) */}
                   <div className="f">

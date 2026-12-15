@@ -200,7 +200,7 @@ export function MyPage() {
       <PageHero
         navKey="me"
         title={view.isSelf ? undefined : view.fullName}
-        eyebrow={[view.employeeCode, view.department].filter(Boolean).join(' · ')}
+        eyebrow={[view.employeeCode, view.department, view.category].filter(Boolean).join(' · ')}
       />
 
       <div className="phead">
@@ -426,6 +426,7 @@ export function MyPage() {
                     : 'Employee'
               }
             />
+            {view.category && <Row label="Category" value={view.category} />}
             <Row label="Reporting manager" value={view.managerName} />
             {(view.isSelf || view.access === 'admin') && (
               <>

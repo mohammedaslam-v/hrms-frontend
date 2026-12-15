@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { PageHero } from '../../../shared/ui/PageHero'
 import { Toast, type ToastMessage } from '../../../shared/ui/Toast'
 import { employeeFormApi } from '../api/employee-form.api'
+import { EMPLOYEE_CATEGORIES } from '../../../shared/lib/categories'
 import { PersonalRoleCard } from '../components/PersonalRoleCard'
 import { SalaryStructureCard } from '../components/SalaryStructureCard'
 import { WorkScheduleCard } from '../components/WorkScheduleCard'
@@ -15,6 +16,7 @@ import type {
 const DEFAULT_META: EmployeeMetaDto = {
   departments: ['Tech', 'Marketing', 'Sales', 'Curriculum', 'Operations', 'Leadership', 'People', 'HR'],
   departmentOptions: [],
+  categories: [...EMPLOYEE_CATEGORIES],
   roles: [],
   departmentRoles: [],
   managers: [],
@@ -40,6 +42,7 @@ export function AddEmployeePage() {
     employeeCode: '762',
     title: '',
     employmentType: 'Employee',
+    category: '',
     department: 'Tech',
     departmentId: '',
     newDepartmentName: '',
@@ -190,6 +193,7 @@ export function AddEmployeePage() {
       workState: form.workState,
       openingLeave: form.openingLeave,
       employmentType: form.employmentType || 'Employee',
+      category: form.category || null,
       hrmsRole: form.hrmsRole || 'employee',
 
       ctc: form.ctc,

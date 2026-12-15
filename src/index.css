@@ -842,7 +842,9 @@ select:disabled {
 .main {
   flex: 1;
   padding: 22px 24px 48px;
-  max-width: 1400px;
+  /* No max-width: on 15"+ screens a 1400px cap left a blank band on the
+     right while wide tables (Team directory) scrolled sideways. */
+  min-width: 0;
   width: 100%;
 }
 

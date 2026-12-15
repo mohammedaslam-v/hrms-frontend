@@ -19,6 +19,8 @@ export interface DirectoryMember {
   dateOfLeaving: string | null
   /** Employee, Probation or Contractor. */
   employmentType?: 'Employee' | 'Probation' | 'Contractor' | null
+  /** Business / brand category (Bambinos, Zing, Archways). */
+  category?: string | null
   /**
    * Absent entirely — not null — for anyone who may not see pay. The server
    * never fetches it for them, so there is nothing here to hide.

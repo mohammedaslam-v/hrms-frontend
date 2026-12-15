@@ -37,6 +37,7 @@ export interface ManagerOption {
 export interface EmployeeMetaDto {
   departments: string[]
   departmentOptions?: DepartmentMetaOption[]
+  categories?: string[]
   roles?: RoleMetaOption[]
   departmentRoles?: DepartmentRoleMetaOption[]
   managers: ManagerOption[]
@@ -65,6 +66,7 @@ export interface CreateEmployeeRequestDto {
   workState?: string
   openingLeave?: number
   employmentType?: string
+  category?: string | null
   hrmsRole?: HrmsRole
 
   ctc: number
@@ -98,6 +100,7 @@ export interface EmployeeFormState {
   employeeCode: string
   title: string
   employmentType: string
+  category: string
   department: string
   departmentId: string
   newDepartmentName: string

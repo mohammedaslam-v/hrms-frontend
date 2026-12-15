@@ -121,6 +121,7 @@ export interface ProfileView {
   // ---- lifecycle & exit flags -------------------------------------------
   employmentType?: string
   isContractor?: boolean
+  category?: string | null
   isLoginDisabled?: boolean
   loginDisabledAt?: string | null
   isSalaryStopped?: boolean
@@ -180,6 +181,7 @@ export interface UpdatePersonalDetailsPayload {
   bankName?: string | null
   ifscCode?: string | null
   accountNo?: string | null
+  category?: string | null
   /** Both or neither. Empty strings clear it (HR only). */
   homeLat?: number | string | null
   homeLng?: number | string | null

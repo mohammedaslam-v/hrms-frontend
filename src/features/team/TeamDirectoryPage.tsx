@@ -10,6 +10,7 @@ import { LocationsModal } from './LocationsModal'
 import { fmtDateShortYear } from '../../shared/lib/date'
 import { initials } from '../../shared/lib/format'
 import { DEPT_COLOR } from '../../shared/lib/departments'
+import { CATEGORY_BADGE_STYLE, EMPLOYEE_CATEGORIES } from '../../shared/lib/categories'
 
 /** Today's date in IST as YYYY-MM-DD, the calendar every HRMS date is kept in. */
 const istToday = (): string =>
@@ -42,7 +43,7 @@ const csvCell = (v: string | number | null | undefined): string => {
  */
 function downloadDirectoryCsv(members: DirectoryMember[], canSeePay: boolean): void {
   const header = [
-    'Emp code', 'Name', 'Title', 'Department', 'Manager', 'Work mode', 'Type',
+    'Emp code', 'Name', 'Title', 'Department', 'Category', 'Manager', 'Work mode', 'Type',
     'Shift start', 'Shift end', 'Weekly off', 'Joined', 'Left',
     ...(canSeePay ? ['CTC'] : []),
   ]
@@ -54,6 +55,7 @@ function downloadDirectoryCsv(members: DirectoryMember[], canSeePay: boolean): v
         m.fullName,
         m.designation,
         m.department,
+        m.category ?? '',
         m.managerName,
         m.workMode,
         m.employmentType ?? 'Employee',
@@ -178,14 +180,32 @@ function Row({
       </td>
       <td>{member.designation ?? '—'}</td>
       <td className="hide-md">
-        {member.department ? (
-          <span className="dept">
-            <span className="dot" style={{ background: colour }} />
-            {member.department}
-          </span>
-        ) : (
-          '—'
-        )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
+          {member.department ? (
+            <span className="dept">
+              <span className="dot" style={{ background: colour }} />
+              {member.department}
+            </span>
+          ) : (
+            <span>—</span>
+          )}
+          {member.category && (
+            <span
+              style={{
+                ...(CATEGORY_BADGE_STYLE[member.category] ?? {}),
+                fontSize: 10.5,
+                fontWeight: 600,
+                padding: '1px 7px',
+                borderRadius: 99,
+                border: '1px solid',
+                lineHeight: 1.4,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {member.category}
+            </span>
+          )}
+        </div>
       </td>
       <td className="hide-sm">{member.managerName ?? '—'}</td>
       <td className="hide-sm">
@@ -234,6 +254,7 @@ export function TeamDirectoryPage() {
 
   const [query, setQuery] = useState('')
   const [dept, setDept] = useState('')
+  const [category, setCategory] = useState('')
   const [mode, setMode] = useState('')
   const [empType, setEmpType] = useState('')
   const [status, setStatus] = useState<StatusFilter>('active')
@@ -285,22 +306,30 @@ export function TeamDirectoryPage() {
       return (
         matchesText &&
         (!dept || m.department === dept) &&
+        (!category ||
+          (category === '__unassigned__' ? !m.category : m.category === category)) &&
         (!mode || m.workMode === mode) &&
         (!empType || (m.employmentType ?? 'Employee') === empType) &&
         (!status || (status === 'active' ? !hasLeft : hasLeft))
       )
     })
-  }, [view, query, dept, mode, empType, status, today])
+  }, [view, query, dept, category, mode, empType, status, today])
 
   const page = usePage(filtered)
 
   // 'active' is the default, so having it set is not "filtered".
   const isFiltered =
-    query.trim() !== '' || dept !== '' || mode !== '' || empType !== '' || status !== 'active'
+    query.trim() !== '' ||
+    dept !== '' ||
+    category !== '' ||
+    mode !== '' ||
+    empType !== '' ||
+    status !== 'active'
 
   const clearFilters = () => {
     setQuery('')
     setDept('')
+    setCategory('')
     setMode('')
     setEmpType('')
     setStatus('active')
@@ -386,6 +415,18 @@ export function TeamDirectoryPage() {
           </select>
         </div>
         <div className="f">
+          <label htmlFor="teamCategory">Category</label>
+          <select id="teamCategory" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">All categories</option>
+            {EMPLOYEE_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+            <option value="__unassigned__">Unassigned</option>
+          </select>
+        </div>
+        <div className="f">
           <label htmlFor="teamMode">Work mode</label>
           <select id="teamMode" value={mode} onChange={(e) => setMode(e.target.value)}>
             <option value="">All modes</option>
@@ -428,7 +469,7 @@ export function TeamDirectoryPage() {
                 <th>Code</th>
                 <th>Member</th>
                 <th>Title</th>
-                <th className="hide-md">Department</th>
+                <th className="hide-md">Department / Category</th>
                 <th className="hide-sm">Manager</th>
                 <th className="hide-sm">Mode</th>
                 <th className="hide-lg">Shift</th>
@@ -477,7 +518,7 @@ export function TeamDirectoryPage() {
                     ) : (
                       <div className="empty">
                         <b>No one matches those filters</b>
-                        Try clearing the search or the department.
+                        Try clearing the search or filters.
                       </div>
                     )}
                   </td>

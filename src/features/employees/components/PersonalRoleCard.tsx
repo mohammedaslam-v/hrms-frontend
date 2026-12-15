@@ -1,5 +1,6 @@
 import type { EmployeeFormState, EmployeeMetaDto } from '../types/employee-form.types'
 import { MaskedInput } from '../../../shared/ui/MaskedField'
+import { EMPLOYEE_CATEGORIES } from '../../../shared/lib/categories'
 import { SearchableManagerSelect } from './SearchableManagerSelect'
 
 interface PersonalRoleCardProps {
@@ -133,6 +134,25 @@ export function PersonalRoleCard({ form, meta, onChange }: PersonalRoleCardProps
             />
           </div>
         )}
+
+        <div className="f">
+          <label htmlFor="nCategory">Category</label>
+          <select
+            id="nCategory"
+            value={form.category}
+            onChange={(e) => onChange('category', e.target.value)}
+          >
+            <option value="">Not assigned</option>
+            {(meta.categories && meta.categories.length > 0
+              ? meta.categories
+              : EMPLOYEE_CATEGORIES
+            ).map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div className="f">
           <label htmlFor="nPortalRole">Portal role (Admin panel)</label>
