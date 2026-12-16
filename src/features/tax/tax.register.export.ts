@@ -9,7 +9,7 @@ import type { TaxRegisterResponse } from './tax.types'
  */
 export function exportTaxRegisterCsv(data: TaxRegisterResponse, department: string) {
   const header = [
-    'Code', 'Member', 'Department', 'PAN', 'Gross salary', 'Std deduction',
+    'Code', 'Member', 'Department', 'PAN', 'Type', 'Gross salary', 'Std deduction',
     'Taxable', 'Tax on slabs', '87A rebate', 'Cess', 'Annual TDS',
     'Monthly', 'Deducted YTD',
   ]
@@ -18,6 +18,7 @@ export function exportTaxRegisterCsv(data: TaxRegisterResponse, department: stri
     .filter((r) => !department || r.department === department)
     .map((r) => [
       r.code, r.name, r.department, r.pan,
+      r.isContractor ? 'Contractor (1% u/s 194C)' : 'Employee',
       r.grossSalary, r.stdDeduction, r.taxableIncome, r.slabTax,
       r.rebate87A, r.cessAmount, r.totalTax, r.monthlyTds, r.deductedTillDate,
     ])

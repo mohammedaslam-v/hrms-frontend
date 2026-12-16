@@ -23,10 +23,12 @@ interface StatItem {
 }
 
 export function TaxStatsCards({ computation }: TaxStatsCardsProps) {
+  // A contractor is paid fees, not salary, and all of it is taxed at the flat rate.
+  const contractor = computation.contractorTdsRate !== undefined
   const cards: StatItem[] = [
     {
       key: 'gross',
-      label: 'Gross salary this FY',
+      label: contractor ? 'Fees this FY' : 'Gross salary this FY',
       num: formatLakh(computation.grossSalary),
       c: '#2563EB',
       cs: 'var(--blue-soft, #eaf0fe)',
@@ -49,7 +51,7 @@ export function TaxStatsCards({ computation }: TaxStatsCardsProps) {
     },
     {
       key: 'taxable',
-      label: 'Taxable income',
+      label: contractor ? `TDS taxed at ${Math.round((computation.contractorTdsRate ?? 0.01) * 10000) / 100}%` : 'Taxable income',
       num: formatLakh(computation.taxableIncome),
       c: '#DD8B08',
       cs: 'var(--amber-soft, #fdf3e0)',
@@ -71,7 +73,7 @@ export function TaxStatsCards({ computation }: TaxStatsCardsProps) {
     },
     {
       key: 'totalTax',
-      label: 'Total tax for the year',
+      label: contractor ? 'Total TDS for the year' : 'Total tax for the year',
       num: formatInr(computation.totalTax),
       c: '#EA6A18',
       cs: 'var(--orange-soft, #fdf3e0)',

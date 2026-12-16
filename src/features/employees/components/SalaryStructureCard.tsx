@@ -112,13 +112,13 @@ export function SalaryStructureCard({ form, onChange }: SalaryStructureCardProps
           </div>
 
           <div className="grid g2">
-            <Money key={`basicM-${showAll}`} defaultVisible={showAll} label="Basic" hint="40% of Gross" value={c.basicM} onChange={(v) => edit('basicM', v)} />
-            <Money key={`hraM-${showAll}`} defaultVisible={showAll} label="HRA" hint="50% of Basic" value={c.hraM} onChange={(v) => edit('hraM', v)} />
+            <Money key={`basicM-${showAll}`} defaultVisible={showAll} label="Basic" hint="40% of CTC" value={c.basicM} onChange={(v) => edit('basicM', v)} />
+            <Money key={`hraM-${showAll}`} defaultVisible={showAll} label="HRA" hint="40% of Basic" value={c.hraM} onChange={(v) => edit('hraM', v)} />
             <Money
               key={`specialM-${showAll}`}
               defaultVisible={showAll}
-              label="Special allowance"
-              hint="Balance"
+              label="Other allowance"
+              hint="Balance of the CTC"
               value={c.specialM}
               onChange={(v) => edit('specialM', v)}
               error={overBudget ? 'Components exceed the CTC' : undefined}
@@ -132,7 +132,7 @@ export function SalaryStructureCard({ form, onChange }: SalaryStructureCardProps
               value={c.employerPfM}
               onChange={(v) => edit('employerPfM', v)}
             />
-            <Money key={`grat-${showAll}`} defaultVisible={showAll} label="Gratuity" hint="4.81% of Basic" value={c.gratuityM} onChange={(v) => edit('gratuityM', v)} />
+            <Money key={`grat-${showAll}`} defaultVisible={showAll} label="Gratuity" hint="Not in the CTC — leave 0" value={c.gratuityM} onChange={(v) => edit('gratuityM', v)} />
             <Money
               key={`eePf-${showAll}`}
               defaultVisible={showAll}

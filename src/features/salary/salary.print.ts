@@ -1,6 +1,6 @@
 import { formatInr } from '../../shared/lib/format'
 import type { CompanySalaryConfig, SalarySlip, SlipLine } from './salary.types'
-import { baseRetainer, extraLines } from './salary.lines'
+import { extraLines } from './salary.lines'
 
 /** HR types these labels; never write them into the page as HTML. */
 const escapeHtml = (value: string): string =>
@@ -17,63 +17,55 @@ export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig
   }
 
   const isContractor = slip.isContractor
+  // As on HR's payslip: employer PF is part of the CTC, shown as an earning and
+  // taken back as a deduction. Net pay is unchanged.
+  const employerPf = isContractor ? 0 : slip.employer?.employerPf ?? 0
   const extras = extraLines(slip)
   const isPaid = slip.status === 'Paid'
 
+  // One template for everyone. A contractor's fee sits on the first line and
+  // the salary heads they do not have are left out.
   const earnRows = isContractor
-    ? `
-      <div class="kv"><b>Professional Retainer Fee</b><span>${formatInr(baseRetainer(slip))}</span></div>
-    `
+    ? `<div class="kv"><b>Retainer fee</b><span>${formatInr(slip.earnings.basic)}</span></div>`
     : `
       <div class="kv"><b>Basic salary</b><span>${formatInr(slip.earnings.basic)}</span></div>
       <div class="kv"><b>House rent allowance</b><span>${formatInr(slip.earnings.hra)}</span></div>
-      <div class="kv"><b>Special allowance</b><span>${formatInr(slip.earnings.special)}</span></div>
+      <div class="kv"><b>Other allowance</b><span>${formatInr(slip.earnings.special)}</span></div>
     `
   const arrearsRow =
     slip.earnings.arrears === 0
       ? ''
       : `<div class="kv"><b>${slip.earnings.arrears > 0 ? 'Arrears' : 'Recovery'} (earlier months)</b><span>${slip.earnings.arrears < 0 ? '−' : ''}${formatInr(Math.abs(slip.earnings.arrears))}</span></div>`
 
-  const dedRows = isContractor
-    ? `
-      <div class="kv"><b>TDS (u/s 194J / 194C)</b><span>${formatInr(slip.deductions.tds)}</span></div>
-      ${slip.deductions.loanEmi ? `<div class="kv"><b>Advance / EMI recovery</b><span>${formatInr(slip.deductions.loanEmi)}</span></div>` : ''}
-    `
-    : `
-      <div class="kv"><b>Provident fund — employee</b><span>${formatInr(slip.deductions.employeePf)}</span></div>
-      <div class="kv"><b>Professional tax</b><span>${formatInr(slip.deductions.professionalTax)}</span></div>
-      <div class="kv"><b>Income tax (TDS) — new regime</b><span>${formatInr(slip.deductions.tds)}</span></div>
+  // A contractor has no PF or PT: only the TDS line, plus any EMI and one-off lines below.
+  const dedRows = `
+      ${isContractor ? '' : `<div class="kv"><b>Provident fund — employee</b><span>${formatInr(slip.deductions.employeePf)}</span></div>`}
+      ${isContractor ? '' : `<div class="kv"><b>Professional tax</b><span>${formatInr(slip.deductions.professionalTax)}</span></div>`}
+      ${employerPf ? `<div class="kv"><b>Employer PF deduction</b><span>${formatInr(employerPf)}</span></div>` : ''}
+      <div class="kv"><b>${isContractor ? 'Income tax (TDS) @ 1% — u/s 194C' : 'Income tax (TDS) — new regime'}</b><span>${formatInr(slip.deductions.tds)}</span></div>
       ${slip.deductions.loanEmi ? `<div class="kv"><b>Loan / Advance EMI</b><span>${formatInr(slip.deductions.loanEmi)}</span></div>` : ''}
     `
 
-  const employerBlock = isContractor
-    ? `
-      <div class="slipgrid" style="margin-top:18px">
-        <div>
-          <h4>Contractor Notice</h4>
-          <p style="font-size:12px;color:#6b7280;line-height:1.5">Commercial retainer statement. Statutory PF, ESI, Gratuity and statutory leave provisions do not apply to service contracts.</p>
-        </div>
-        <div>
-          <h4>Fiscal Summary</h4>
-          <div class="kv"><b>Retainer Annualized</b><span>${formatInr(slip.ytd.annualCtc)}</span></div>
-          <div class="kv"><b>TDS Deducted Till Date</b><span>${formatInr(slip.ytd.tdsDeductedTillDate)}</span></div>
-        </div>
-      </div>
-    `
-    : `
-      <div class="slipgrid" style="margin-top:18px">
-        <div>
-          <h4>Employer contributions</h4>
-          <div class="kv"><b>Provident fund (EPF 3.67%)</b><span>${formatInr(slip.employer.employerEpf)}</span></div>
-          <div class="kv"><b>Pension scheme (EPS 8.33%)</b><span>${formatInr(slip.employer.eps)}</span></div>
-          <div class="kv"><b>PF wages considered</b><span>${formatInr(slip.employer.pfWage)}</span></div>
-        </div>
+  const ytdBlock = `
         <div>
           <h4>Year to date</h4>
           <div class="kv"><b>Annual CTC</b><span>${formatInr(slip.ytd.annualCtc)}</span></div>
           <div class="kv"><b>Annual tax liability</b><span>${formatInr(slip.ytd.annualTax)}</span></div>
           <div class="kv"><b>TDS deducted till date</b><span>${formatInr(slip.ytd.tdsDeductedTillDate)}</span></div>
-        </div>
+        </div>`
+  const employerBlock = `
+      <div class="slipgrid" style="margin-top:18px">
+        ${
+          isContractor
+            ? ''
+            : `<div>
+          <h4>Employer contributions</h4>
+          <div class="kv"><b>Provident fund (EPF 3.67%)</b><span>${formatInr(slip.employer.employerEpf)}</span></div>
+          <div class="kv"><b>Pension scheme (EPS 8.33%)</b><span>${formatInr(slip.employer.eps)}</span></div>
+          <div class="kv"><b>PF wages considered</b><span>${formatInr(slip.employer.pfWage)}</span></div>
+        </div>`
+        }
+        ${ytdBlock}
       </div>
     `
 
@@ -246,7 +238,7 @@ export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig
           <div class="company-sub">${company.address} · PAN ${company.pan} · TAN ${company.tan}</div>
         </div>
         <div>
-          <div class="slip-title">${isContractor ? 'Consultancy Retainer Statement' : 'Salary Slip'}</div>
+          <div class="slip-title">Salary Slip</div>
           <div class="slip-month">${slip.monthLabel}${isPaid ? '' : ' · PROVISIONAL'}</div>
         </div>
       </div>
@@ -272,23 +264,24 @@ export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig
 
       <div class="slipgrid">
         <div>
-          <h4>${isContractor ? 'Professional Fees' : 'Earnings'}</h4>
+          <h4>Earnings</h4>
           ${earnRows}
           ${arrearsRow}
           ${lineRows(extras.earnings)}
-          <div class="kv total"><b>${isContractor ? 'Gross Invoiced' : 'Gross earnings'}</b><span>${formatInr(slip.earnings.gross)}</span></div>
+          ${employerPf ? `<div class="kv"><b>Employer PF contribution</b><span>${formatInr(employerPf)}</span></div>` : ''}
+          <div class="kv total"><b>Total earnings</b><span>${formatInr(slip.earnings.gross + employerPf)}</span></div>
         </div>
         <div>
           <h4>Deductions</h4>
           ${dedRows}
           ${lineRows(extras.deductions)}
-          <div class="kv total"><b>Total deductions</b><span>${formatInr(slip.deductions.total)}</span></div>
+          <div class="kv total"><b>Total deductions</b><span>${formatInr(slip.deductions.total + employerPf)}</span></div>
         </div>
       </div>
 
       <div class="netpay">
         <div>
-          <div class="netpay-label">${isContractor ? 'Net Payout' : 'Net Pay'}</div>
+          <div class="netpay-label">Net Pay</div>
           <div class="netpay-amount">${formatInr(slip.netPay)}</div>
         </div>
         <div class="netpay-words">${slip.netPayWords}</div>
@@ -297,7 +290,7 @@ export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig
       ${employerBlock}
 
       <p class="hint">
-        Computer generated statement — no signature required. Income tax computed under the new regime (section 115BAC) for FY ${company.fy}.
+        Computer generated statement — no signature required. ${isContractor ? 'TDS deducted at a flat 1% u/s 194C; no PF or professional tax applies.' : `Income tax computed under the new regime (section 115BAC) for FY ${company.fy}.`}
         ${isPaid ? ' · Paid; figures are final.' : ' · Provisional; figures may change until paid.'}
       </p>
     </div>

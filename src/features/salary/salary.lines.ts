@@ -16,7 +16,7 @@ export function extraLines(slip: SalarySlip): { earnings: SlipLine[]; deductions
     ...(slip.earnings.otherEarnings ?? []),
   ].filter((l) => l.amount !== 0)
   const deductions: SlipLine[] = [
-    { label: slip.isContractor ? 'TDS on one-off pay' : 'Income tax on one-off pay', amount: slip.deductions.oneOffTds ?? 0 },
+    { label: slip.isContractor ? 'TDS @ 1% on one-off pay' : 'Income tax on one-off pay', amount: slip.deductions.oneOffTds ?? 0 },
     ...(slip.deductions.otherDeductions ?? []),
   ].filter((l) => l.amount !== 0)
   return { earnings, deductions }

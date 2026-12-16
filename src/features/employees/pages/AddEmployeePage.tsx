@@ -141,7 +141,7 @@ export function AddEmployeePage() {
 
     if (form.salaryOverride && form.salaryOverride.specialM < 0) {
       setToast({
-        text: 'The salary components add up to more than the CTC — Special allowance would be negative.',
+        text: 'The salary components add up to more than the CTC — Other allowance would be negative.',
         tone: 'bad',
       })
       return

@@ -27,6 +27,8 @@ export interface TaxComputationView {
   totalTax: number
   monthlyTds: number
   effectiveTaxRate: number
+  /** Set only for a contractor: the flat TDS rate (0.01 = 1%). No slabs apply. */
+  contractorTdsRate?: number
 }
 
 export interface TdsScheduleView {
@@ -71,6 +73,8 @@ export interface TaxRegisterRow {
   name: string
   department: string
   pan: string
+  /** Flat 1% TDS u/s 194C, no slabs — files in 26Q, not 24Q. */
+  isContractor: boolean
   grossSalary: number
   stdDeduction: number
   taxableIncome: number

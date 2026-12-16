@@ -51,12 +51,11 @@ export function calculateSalaryBreakout(ctc: number, workState = ''): SalaryBrea
   const netM = s.grossM - s.eePfM - ptM
 
   const rows: SalaryBreakoutRow[] = [
-    { component: 'Basic (40% of Gross)', annualAmount: s.basicA, monthlyAmount: s.basicM },
-    { component: 'HRA (50% of Basic)', annualAmount: s.hraA, monthlyAmount: s.hraM },
-    { component: 'Special allowance (balance)', annualAmount: s.specialA, monthlyAmount: s.specialM },
+    { component: 'Basic (40% of CTC)', annualAmount: s.basicA, monthlyAmount: s.basicM },
+    { component: 'HRA (40% of Basic)', annualAmount: s.hraA, monthlyAmount: s.hraM },
+    { component: 'Other allowance (balance)', annualAmount: s.specialA, monthlyAmount: s.specialM },
     { component: 'Gross', annualAmount: s.grossA, monthlyAmount: s.grossM, isSubtotal: true },
     { component: 'Employer PF (12% of Basic, max ₹3,000/mo)', annualAmount: s.erPfA, monthlyAmount: s.erPfM },
-    { component: 'Gratuity (4.81% of Basic)', annualAmount: s.gratA, monthlyAmount: s.gratM },
     { component: 'CTC', annualAmount: s.ctc, monthlyAmount: s.grossM + s.erPfM + s.gratM, isTotal: true },
     { component: 'Less: Employee PF (12% of Basic, max ₹3,000/mo)', annualAmount: s.eePfM * 12, monthlyAmount: s.eePfM },
     { component: 'Less: Professional tax', annualAmount: ptM * 12, monthlyAmount: ptM },

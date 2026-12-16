@@ -171,11 +171,11 @@ export function CompensationCard({
 
             <Row label="Engagement Type" value="Independent Contractor" />
             <Row label="Disbursement Cycle" value="Monthly invoice / claim" />
-            <Row label="TDS Deduction" value="Section 194J (10%) / 194C (1–2%)" />
+            <Row label="TDS Deduction" value="Flat 1% (u/s 194C) on every payout" />
             {compensation?.revisionNote && <Row label="Notes" value={compensation.revisionNote} />}
 
             <div className="hint mt8" style={{ fontSize: 11.5, color: '#64748b' }}>
-              ℹ️ Contractor agreement — statutory EPF, HRA, and Gratuity contributions are not applicable.
+              ℹ️ Contractor agreement — no PF, professional tax or gratuity — only 1% TDS is deducted.
             </div>
 
             <div style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid var(--line2)', display: 'flex', justifyContent: 'flex-end' }}>

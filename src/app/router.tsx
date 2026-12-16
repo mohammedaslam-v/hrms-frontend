@@ -17,6 +17,7 @@ import { AddEmployeePage } from '../features/employees'
 import { AdminLoansPage } from '../features/loans'
 import { DashboardPage } from '../features/dashboard'
 import { PayrollRegisterPage } from '../features/payroll'
+import { SalarySetupPage } from '../features/salary-setup'
 import { ReportsCenterPage } from '../features/reports'
 import { AttendanceActivityPage } from '../features/attendance'
 import { AdminPoliciesPage, EmployeePoliciesPage } from '../features/policies'
@@ -44,6 +45,7 @@ const PAGES: Record<string, ReactNode> = {
   att: <AttendanceActivityPage />,
   reports: <ReportsCenterPage />,
   payroll: <PayrollRegisterPage />,
+  salarysetup: <SalarySetupPage />,
   reimbursements: <AdminReimbursementsPage />,
   add: <AddEmployeePage />,
   loans: <AdminLoansPage />,

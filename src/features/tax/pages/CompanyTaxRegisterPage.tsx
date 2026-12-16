@@ -185,6 +185,15 @@ export function CompanyTaxRegisterPage() {
                       {initials(row.name)}
                     </span>
                     {row.name}
+                    {row.isContractor && (
+                      <span
+                        className="tag"
+                        title="Contractor: flat 1% TDS u/s 194C, no slabs. Files in Form 26Q, not 24Q."
+                        style={{ marginLeft: 6, background: '#fef3c7', color: '#b45309' }}
+                      >
+                        Contractor · 1%
+                      </span>
+                    )}
                   </td>
                   <td className="hide-lg">
                     {/* PENDING is what the API returns when HR has not supplied

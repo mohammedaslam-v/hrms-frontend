@@ -67,21 +67,15 @@ export function formatInr(n: number): string {
  * than calling the server; the numbers must still match the payslip to the
  * rupee, which is why the logic is copied line for line, not approximated.
  *
- *   Basic 40% of Gross · HRA 50% of Basic · Special = balance
+ *   Basic 40% of CTC · HRA 40% of Basic · Other allowance = balance
  *   PF 12% of Basic on a wage capped at ₹25,000/month (employer and employee)
- *   Gratuity 4.81% of Basic · CTC = Gross + Employer PF + Gratuity
+ *   Employer PF is inside the CTC · no gratuity in the CTC
+ *   (HR's own payslips, matched 16 Dec 2026)
  */
-const RULES = { basicPctOfGross: 0.4, hraPctOfBasic: 0.5, pfRate: 0.12, gratuityPctOfBasic: 0.0481 }
-
-function grossFromCtc(ctc: number, pfWageCeiling: number): number {
-  const b = RULES.basicPctOfGross
-  const uncapped = ctc / (1 + b * RULES.pfRate + b * RULES.gratuityPctOfBasic)
-  if (b * uncapped <= pfWageCeiling) return uncapped
-  return (ctc - RULES.pfRate * pfWageCeiling) / (1 + b * RULES.gratuityPctOfBasic)
-}
+const RULES = { basicPctOfCtc: 0.4, hraPctOfBasic: 0.4, pfRate: 0.12, gratuityPctOfBasic: 0 }
 
 function split(ctc: number, pfWageCeiling: number) {
-  const basic = Math.round(grossFromCtc(ctc, pfWageCeiling) * RULES.basicPctOfGross)
+  const basic = Math.round(ctc * RULES.basicPctOfCtc)
   const hra = Math.round(basic * RULES.hraPctOfBasic)
   const pfWage = Math.min(basic, pfWageCeiling)
   const pf = Math.round(pfWage * RULES.pfRate)
@@ -310,26 +304,41 @@ export function applySalaryEdit(
 }
 
 /**
+ * The monthly CTC whose Gross (CTC − employer PF) is `grossM`. Basic is 40% of
+ * CTC, so under the PF cap Gross = CTC × (1 − 0.40 × 0.12); over it, PF is a
+ * fixed ₹3,000. Rounding can leave it a rupee off, so the last step checks.
+ */
+function ctcForGross(grossM: number): number {
+  const g = Math.max(0, Math.round(grossM))
+  const capPf = Math.round(CFG.pfCeiling * RULES.pfRate)
+  const uncapped = Math.round(g / (1 - RULES.basicPctOfCtc * RULES.pfRate))
+  let ctc = Math.round(uncapped * RULES.basicPctOfCtc) <= CFG.pfCeiling ? uncapped : g + capPf
+  for (let i = 0; i < 4; i++) {
+    const got = split(ctc, CFG.pfCeiling).gross
+    if (got === g) break
+    ctc += g - got
+  }
+  return ctc
+}
+
+/**
  * Gross typed directly: the same percentages applied from the other end, so
- * CTC becomes Gross + Employer PF + Gratuity. A PT figure HR already set is
- * kept; anything else is re-derived.
+ * CTC becomes Gross + Employer PF. A PT figure HR already set is kept;
+ * anything else is re-derived.
  */
 function fromGross(grossM: number, professionalTaxM: number | null): { components: SalaryOverride; ctc: number } {
   const g = Math.max(0, Math.round(grossM))
-  const basicM = Math.round(g * RULES.basicPctOfGross)
-  const hraM = Math.round(basicM * RULES.hraPctOfBasic)
-  const pf = Math.round(Math.min(basicM, CFG.pfCeiling) * RULES.pfRate)
-  const gratuityM = Math.round(basicM * RULES.gratuityPctOfBasic)
+  const p = split(ctcForGross(g), CFG.pfCeiling)
   const components: SalaryOverride = {
-    basicM,
-    hraM,
-    specialM: g - basicM - hraM,
-    employerPfM: pf,
-    gratuityM,
-    employeePfM: pf,
+    basicM: p.basic,
+    hraM: p.hra,
+    specialM: g - p.basic - p.hra,
+    employerPfM: p.pf,
+    gratuityM: p.gratuity,
+    employeePfM: p.pf,
     professionalTaxM,
   }
-  return { components, ctc: (g + pf + gratuityM) * 12 }
+  return { components, ctc: (g + p.pf + p.gratuity) * 12 }
 }
 
 /**
@@ -342,8 +351,7 @@ function grossForNet(netM: number, professionalTaxM: number | null, workState: s
   const target = Math.max(0, Math.round(netM))
   let g = target
   for (let i = 0; i < 8; i++) {
-    const basic = Math.round(g * RULES.basicPctOfGross)
-    const eePf = Math.round(Math.min(basic, CFG.pfCeiling) * RULES.pfRate)
+    const eePf = split(ctcForGross(g), CFG.pfCeiling).pf
     const pt = professionalTaxM ?? calculatePt(workState, g)
     const next = target + eePf + pt
     if (next === g) break

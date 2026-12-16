@@ -7,6 +7,7 @@ import { TaxStatsCards } from '../components/TaxStatsCards'
 import { TaxComputationCard } from '../components/TaxComputationCard'
 import { SlabWiseTaxCard } from '../components/SlabWiseTaxCard'
 import { TdsScheduleCard } from '../components/TdsScheduleCard'
+import { ContractorTdsCard } from '../components/ContractorTdsCard'
 import { printTaxComputation } from '../tax.export'
 
 export function MyTaxPage() {
@@ -54,7 +55,9 @@ export function MyTaxPage() {
         }
         eyebrow={
           isSelf
-            ? `NEW REGIME U/S 115BAC · FY ${taxData?.company.fy ?? '2026-27'} (AY ${taxData?.company.ay ?? '2027-28'})`
+            ? taxData?.employee.isContractor
+              ? `CONTRACTOR · FLAT 1% TDS U/S 194C · FY ${taxData.company.fy}`
+              : `NEW REGIME U/S 115BAC · FY ${taxData?.company.fy ?? '2026-27'} (AY ${taxData?.company.ay ?? '2027-28'})`
             : taxData
               ? `Viewing tax computation for ${taxData.employee.name} (${taxData.employee.code}) · ${taxData.employee.department}`
               : 'Team member tax details'
@@ -133,11 +136,15 @@ export function MyTaxPage() {
           {/* Main 2-column layout (2fr : 1fr) */}
           <div className="grid g23 mt">
             <div>
-              <TaxComputationCard taxData={taxData} />
+              {taxData.employee.isContractor ? (
+                <ContractorTdsCard taxData={taxData} />
+              ) : (
+                <TaxComputationCard taxData={taxData} />
+              )}
             </div>
 
             <div>
-              <SlabWiseTaxCard slabRows={taxData.slabRows} />
+              {!taxData.employee.isContractor && <SlabWiseTaxCard slabRows={taxData.slabRows} />}
               <TdsScheduleCard
                 schedule={taxData.schedule}
                 totalTax={taxData.computation.totalTax}
@@ -146,6 +153,13 @@ export function MyTaxPage() {
           </div>
 
           {/* Statutory notice from prototype */}
+          {taxData.employee.isContractor ? (
+            <div className="notice mt">
+              As a contractor, a flat 1% TDS (u/s 194C) is deducted from every payout — retainer, arrears,
+              incentive and bonus. No PF, professional tax or gratuity is deducted, and income-tax slabs do not
+              apply to these deductions. You file your own return for the year.
+            </div>
+          ) : (
           <div className="notice mt">
             The new regime allows the ₹75,000 standard deduction and the employer&apos;s
             NPS contribution under 80CCD(2). It does not allow HRA exemption, 80C,
@@ -153,6 +167,7 @@ export function MyTaxPage() {
             property. Section 87A gives a rebate of up to ₹60,000 where taxable income stays
             within ₹12,00,000, with marginal relief just above it.
           </div>
+          )}
         </div>
       )}
     </div>

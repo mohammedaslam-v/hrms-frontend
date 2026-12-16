@@ -410,6 +410,15 @@ export const PayrollRegisterPage: React.FC = () => {
             ⚡ Push Selected ({selectedIds.length})
           </button>
 
+          <button
+            type="button"
+            onClick={() => navigate('/salary-setup')}
+            title="Set or change salaries for many employees at once"
+            style={outlineBtn('#0E9C93', '#f0fdfa', '#0f766e')}
+          >
+            ✎ Salary setup
+          </button>
+
           <button type="button" onClick={() => setShowCsvModal(true)} style={outlineBtn('#16a34a', '#f0fdf4', '#166534')}>
             📂 Import Razorpay CSV
           </button>

@@ -1,0 +1,1 @@
+export { SalarySetupPage } from './SalarySetupPage'

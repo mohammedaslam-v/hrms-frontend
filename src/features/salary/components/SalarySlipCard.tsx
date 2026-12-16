@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { formatInr } from '../../../shared/lib/format'
 import { EyeToggleIcon, MaskedValue } from '../../../shared/ui/MaskedField'
 import type { CompanySalaryConfig, SalarySlip } from '../salary.types'
-import { baseRetainer, extraLines } from '../salary.lines'
+import { extraLines } from '../salary.lines'
 
 const isEmptyField = (val?: string | null): boolean =>
   !val || val.trim() === '' || val.trim() === '—' || val.trim() === '-' || val.trim().toLowerCase() === 'not on file'
@@ -30,6 +30,8 @@ export function SalarySlipCard({
   const [showAllSalary, setShowAllSalary] = useState(false)
   const [showNetPay, setShowNetPay] = useState(false)
   const extras = slip ? extraLines(slip) : { earnings: [], deductions: [] }
+  // Shown on both sides of an employee's slip, as HR's payslip does; contractors have none.
+  const employerPf = slip && !slip.isContractor ? slip.employer?.employerPf ?? 0 : 0
 
   const toggleAllSalary = () => {
     const next = !showAllSalary
@@ -193,9 +195,7 @@ export function SalarySlipCard({
                   className="disp"
                   style={{ fontSize: 15, color: 'var(--blue, #2563eb)' }}
                 >
-                  {slip.isContractor
-                    ? 'Consultancy Retainer Statement'
-                    : 'Salary slip'}
+                  Salary slip
                 </div>
                 <small style={{ fontWeight: 600, color: 'var(--ink2)' }}>
                   {slip.monthLabel}
@@ -300,15 +300,17 @@ export function SalarySlipCard({
             {/* Earnings & Deductions Tables */}
             <div className="slipgrid">
               <div>
-                <h4>{slip.isContractor ? 'Professional Retainer' : 'Earnings'}</h4>
+                {/* One template for everyone: a contractor's fee sits on the first
+                    line and the salary heads they do not have are left out. */}
+                <h4>Earnings</h4>
                 {slip.isContractor ? (
                   <div className="kv">
-                    <b>Professional Retainer Fee</b>
+                    <b>Retainer fee</b>
                     <span>
                       <MaskedValue
                         key={`retainer-${showAllSalary}`}
-                        value={formatInr(baseRetainer(slip))}
-                        label="Professional Retainer Fee"
+                        value={formatInr(slip.earnings.basic)}
+                        label="Retainer fee"
                         defaultVisible={showAllSalary}
                       />
                     </span>
@@ -338,12 +340,12 @@ export function SalarySlipCard({
                       </span>
                     </div>
                     <div className="kv">
-                      <b>Special allowance</b>
+                      <b>Other allowance</b>
                       <span>
                         <MaskedValue
                           key={`special-${showAllSalary}`}
                           value={formatInr(slip.earnings.special)}
-                          label="Special allowance"
+                          label="Other allowance"
                           defaultVisible={showAllSalary}
                         />
                       </span>
@@ -376,13 +378,28 @@ export function SalarySlipCard({
                     </span>
                   </div>
                 ))}
+                {/* As on HR's payslip: employer PF is part of the CTC, so it is shown
+                    as an earning and taken back as a deduction — net is unchanged. */}
+                {employerPf > 0 && (
+                  <div className="kv">
+                    <b>Employer PF contribution</b>
+                    <span>
+                      <MaskedValue
+                        key={`erpf-e-${showAllSalary}`}
+                        value={formatInr(employerPf)}
+                        label="Employer PF contribution"
+                        defaultVisible={showAllSalary}
+                      />
+                    </span>
+                  </div>
+                )}
                 <div className="kv total">
-                  <b>{slip.isContractor ? 'Gross Invoiced' : 'Gross earnings'}</b>
+                  <b>Total earnings</b>
                   <span>
                     <MaskedValue
                       key={`gross-${showAllSalary}`}
-                      value={formatInr(slip.earnings.gross)}
-                      label={slip.isContractor ? 'Gross Invoiced' : 'Gross earnings'}
+                      value={formatInr(slip.earnings.gross + employerPf)}
+                      label="Total earnings"
                       defaultVisible={showAllSalary}
                     />
                   </span>
@@ -391,19 +408,8 @@ export function SalarySlipCard({
 
               <div>
                 <h4>Deductions</h4>
-                {slip.isContractor ? (
-                  <div className="kv">
-                    <b>TDS (u/s 194J / 194C)</b>
-                    <span>
-                      <MaskedValue
-                        key={`ctds-${showAllSalary}`}
-                        value={formatInr(slip.deductions.tds)}
-                        label="TDS"
-                        defaultVisible={showAllSalary}
-                      />
-                    </span>
-                  </div>
-                ) : (
+                {/* A contractor has no PF or PT: only the TDS line, plus any EMI or one-off lines. */}
+                {!slip.isContractor && (
                   <>
                     <div className="kv">
                       <b>Provident fund — employee</b>
@@ -427,27 +433,40 @@ export function SalarySlipCard({
                         />
                       </span>
                     </div>
-                    <div className="kv">
-                      <b>Income tax (TDS) — new regime</b>
-                      <span>
-                        <MaskedValue
-                          key={`tds-${showAllSalary}`}
-                          value={formatInr(slip.deductions.tds)}
-                          label="Income tax (TDS)"
-                          defaultVisible={showAllSalary}
-                        />
-                      </span>
-                    </div>
+                    {employerPf > 0 && (
+                      <div className="kv">
+                        <b>Employer PF deduction</b>
+                        <span>
+                          <MaskedValue
+                            key={`erpf-d-${showAllSalary}`}
+                            value={formatInr(employerPf)}
+                            label="Employer PF deduction"
+                            defaultVisible={showAllSalary}
+                          />
+                        </span>
+                      </div>
+                    )}
                   </>
                 )}
+                <div className="kv">
+                  <b>{slip.isContractor ? 'Income tax (TDS) @ 1% — u/s 194C' : 'Income tax (TDS) — new regime'}</b>
+                  <span>
+                    <MaskedValue
+                      key={`tds-${showAllSalary}`}
+                      value={formatInr(slip.deductions.tds)}
+                      label="Income tax (TDS)"
+                      defaultVisible={showAllSalary}
+                    />
+                  </span>
+                </div>
                 {slip.deductions.loanEmi > 0 && (
                   <div className="kv">
-                    <b>{slip.isContractor ? 'Advance recovery' : 'Loan EMI'}</b>
+                    <b>Loan / Advance EMI</b>
                     <span>
                       <MaskedValue
                         key={`emi-${showAllSalary}`}
                         value={formatInr(slip.deductions.loanEmi)}
-                        label={slip.isContractor ? 'Advance recovery' : 'Loan EMI'}
+                        label="Loan / Advance EMI"
                         defaultVisible={showAllSalary}
                       />
                     </span>
@@ -471,7 +490,7 @@ export function SalarySlipCard({
                   <span>
                     <MaskedValue
                       key={`totded-${showAllSalary}`}
-                      value={formatInr(slip.deductions.total)}
+                      value={formatInr(slip.deductions.total + employerPf)}
                       label="Total deductions"
                       defaultVisible={showAllSalary}
                     />
@@ -483,13 +502,11 @@ export function SalarySlipCard({
             {/* Net Pay Banner */}
             <div className="netpay">
               <div>
-                <div className="netpay-label">
-                  {slip.isContractor ? 'Net Payout' : 'Net pay'}
-                </div>
+                <div className="netpay-label">Net pay</div>
                 <div className="n">
                   <MaskedValue
                     value={formatInr(slip.netPay)}
-                    label={slip.isContractor ? 'Net Payout' : 'Net pay'}
+                    label="Net pay"
                     visible={showNetPay}
                     onToggle={setShowNetPay}
                   />
@@ -501,42 +518,8 @@ export function SalarySlipCard({
             </div>
 
             {/* Employer Contributions & YTD */}
-            {slip.isContractor ? (
-              <div className="slipgrid" style={{ marginTop: 18 }}>
-                <div>
-                  <h4>Contractor Scope</h4>
-                  <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4, lineHeight: 1.5 }}>
-                    Statutory PF, ESI, Gratuity and paid leave accruals do not apply to commercial retainer agreements.
-                  </p>
-                </div>
-                <div>
-                  <h4>Fiscal Summary</h4>
-                  <div className="kv">
-                    <b>Annualized Retainer</b>
-                    <span>
-                      <MaskedValue
-                        key={`annret-${showAllSalary}`}
-                        value={formatInr(slip.ytd.annualCtc)}
-                        label="Annualized Retainer"
-                        defaultVisible={showAllSalary}
-                      />
-                    </span>
-                  </div>
-                  <div className="kv">
-                    <b>TDS Deducted Till Date</b>
-                    <span>
-                      <MaskedValue
-                        key={`ctdsytd-${showAllSalary}`}
-                        value={formatInr(slip.ytd.tdsDeductedTillDate)}
-                        label="TDS Deducted Till Date"
-                        defaultVisible={showAllSalary}
-                      />
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="slipgrid" style={{ marginTop: 18 }}>
+            <div className="slipgrid" style={{ marginTop: 18 }}>
+              {!slip.isContractor && (
                 <div>
                   <h4>Employer contributions</h4>
                   <div className="kv">
@@ -573,6 +556,7 @@ export function SalarySlipCard({
                     </span>
                   </div>
                 </div>
+              )}
                 <div>
                   <h4>Year to date</h4>
                   <div className="kv">
@@ -609,8 +593,7 @@ export function SalarySlipCard({
                     </span>
                   </div>
                 </div>
-              </div>
-            )}
+            </div>
 
             <p
               className="hint"
@@ -622,7 +605,10 @@ export function SalarySlipCard({
                 paddingTop: 12,
               }}
             >
-              Computer generated statement — no signature required. Income tax computed under the new regime (section 115BAC) for FY {company.fy}.
+              Computer generated statement — no signature required.{' '}
+              {slip.isContractor
+                ? 'TDS deducted at a flat 1% u/s 194C; no PF or professional tax applies.'
+                : `Income tax computed under the new regime (section 115BAC) for FY ${company.fy}.`}
               {slip.status === 'Paid' ? ' · Paid; figures are final.' : ' · Provisional; may change until paid.'}
             </p>
           </div>
