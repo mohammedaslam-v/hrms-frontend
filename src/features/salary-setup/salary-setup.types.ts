@@ -22,6 +22,8 @@ export interface SalarySetupRow {
   category: string | null
   workState: string
   dateOfJoining: string | null
+  /** Paid a flat retainer (CTC ÷ 12) with 1% TDS — no Basic/HRA split, PF, PT or gratuity. */
+  isContractor: boolean
   current: SalarySetupCurrent | null
 }
 

@@ -20,7 +20,26 @@ export interface Draft {
   variablePay: number
   bonus: number
   note: string
+  /** Contractor: the whole monthly fee sits in Basic; no HRA, PF, PT or gratuity. */
+  contractor: boolean
 }
+
+/**
+ * A contractor's month: CTC ÷ 12 as one fee. Payroll pays exactly this (with 1%
+ * TDS), so the row must not show the employee formula's PF or HRA.
+ */
+export const contractorComponents = (ctc: number): SalaryOverride => ({
+  basicM: Math.round(Math.max(0, ctc || 0) / 12),
+  hraM: 0,
+  specialM: 0,
+  employerPfM: 0,
+  gratuityM: 0,
+  employeePfM: 0,
+  professionalTaxM: 0,
+})
+
+const componentsFor = (ctc: number, contractor: boolean) =>
+  contractor ? contractorComponents(ctc) : formulaComponents(ctc)
 
 const firstOfMonth = (today: string) => `${today.slice(0, 7)}-01`
 
@@ -39,25 +58,29 @@ function firstOfNextMonth(today: string): string {
  */
 export function initialDraft(row: SalarySetupRow, today: string): Draft {
   const c = row.current
+  const contractor = row.isContractor
   if (!c) {
     return {
       effectiveFrom: firstOfMonth(today),
       ctc: 0,
-      components: formulaComponents(0),
+      components: componentsFor(0, contractor),
       overridden: false,
       variablePay: 0,
       bonus: 0,
       note: '',
+      contractor,
     }
   }
   return {
     effectiveFrom: c.isPlaceholder || c.startsLater ? c.effectiveFrom : firstOfNextMonth(today),
     ctc: c.ctc,
-    components: c.components ?? formulaComponents(c.ctc),
-    overridden: Boolean(c.components),
+    // A split saved for a contractor (before this rule) is ignored by payroll, so it is ignored here too.
+    components: contractor ? contractorComponents(c.ctc) : c.components ?? formulaComponents(c.ctc),
+    overridden: !contractor && Boolean(c.components),
     variablePay: c.variablePay,
     bonus: c.bonus,
     note: c.revisionNote ?? '',
+    contractor,
   }
 }
 
@@ -106,18 +129,19 @@ export function totals(d: Draft, workState: string) {
 export const withCtc = (d: Draft, ctc: number): Draft => ({
   ...d,
   ctc: Math.max(0, Math.round(ctc || 0)),
-  components: formulaComponents(ctc),
+  components: componentsFor(ctc, d.contractor),
   overridden: false,
 })
 
 /** One component typed; the rest follow the same rules as Add employee. */
 export function withComponent(d: Draft, field: SalaryField, value: number, workState: string): Draft {
+  if (d.contractor) return d // only the CTC is edited for a contractor
   const next = applySalaryEdit(d.components, field, value, d.ctc, workState)
   return { ...d, components: next.components, ctc: next.ctc, overridden: true }
 }
 
 /** PT cleared: back to the state's slab. */
-export const withAutoPt = (d: Draft): Draft => ({
+export const withAutoPt = (d: Draft): Draft => d.contractor ? d : ({
   ...d,
   components: { ...d.components, professionalTaxM: null },
   overridden: true,
@@ -125,7 +149,7 @@ export const withAutoPt = (d: Draft): Draft => ({
 
 export const withFormula = (d: Draft): Draft => ({
   ...d,
-  components: formulaComponents(d.ctc),
+  components: componentsFor(d.ctc, d.contractor),
   overridden: false,
 })
 
@@ -142,6 +166,7 @@ export function toInput(employeeId: number, d: Draft): SalarySetupInput {
     bonus: d.bonus,
     revisionNote: d.note.trim() || null,
     // Untouched formula figures are not stored, so a later rule change reaches them.
-    components: d.overridden ? d.components : null,
+    // A contractor never has a split stored: payroll pays CTC ÷ 12.
+    components: d.overridden && !d.contractor ? d.components : null,
   }
 }

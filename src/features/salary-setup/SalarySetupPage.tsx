@@ -116,6 +116,8 @@ export function SalarySetupPage() {
     [starts],
   )
 
+  const reveal = useCallback(() => setShowAll(true), [])
+
   const toggle = useCallback((id: number) => {
     setSelected((prev) => {
       const s = new Set(prev)
@@ -372,7 +374,8 @@ export function SalarySetupPage() {
 
       {!showAll && (
         <div style={{ ...hint, marginTop: 0, borderRadius: 0, borderTop: 'none' }}>
-          Salaries are hidden. Click <b>Show salaries</b> to see and edit them.
+          Salaries are hidden, so the amount columns can't be edited yet. Click <b>Show salaries</b> (or any ••••• / — in
+          the table) to see and edit them. Ticking rows works either way.
         </div>
       )}
 
@@ -432,6 +435,7 @@ export function SalarySetupPage() {
                   onUpdate={update}
                   onToggle={toggle}
                   onSave={saveOne}
+                  onReveal={reveal}
                 />
               ))
             )}
@@ -456,6 +460,8 @@ interface SetupRowProps {
   onUpdate: (id: number, fn: (d: Draft) => Draft) => void
   onToggle: (id: number) => void
   onSave: (id: number) => void
+  /** Clicking a hidden amount shows salaries, so the row can be edited. */
+  onReveal: () => void
 }
 
 const SetupRow = memo(function SetupRow({
@@ -470,6 +476,7 @@ const SetupRow = memo(function SetupRow({
   onUpdate,
   onToggle,
   onSave,
+  onReveal,
 }: SetupRowProps) {
   const id = row.employeeId
   const c = draft.components
@@ -515,7 +522,7 @@ const SetupRow = memo(function SetupRow({
       <td style={tdNum}>
         <Money
           value={draft.ctc}
-          hidden={!showAll}
+          hidden={!showAll} onReveal={onReveal}
           disabled={locked}
           width={104}
           strong
@@ -524,33 +531,53 @@ const SetupRow = memo(function SetupRow({
           label={`Annual CTC for ${row.fullName}`}
         />
       </td>
-      <td style={tdNum}><Money value={hasPay ? c.basicM : 0} hidden={!showAll} disabled={locked || !hasPay} onChange={edit('basicM')} label="Basic" /></td>
-      <td style={tdNum}><Money value={hasPay ? c.hraM : 0} hidden={!showAll} disabled={locked || !hasPay} onChange={edit('hraM')} label="HRA" /></td>
+      {row.isContractor ? (
+        <>
+          {/* A contractor is paid CTC ÷ 12 as one fee: no HRA, PF, gratuity or PT. */}
+          <td style={tdNum}><Money value={hasPay ? c.basicM : 0} hidden={!showAll} onReveal={onReveal} disabled label="Monthly fee" /></td>
+          <NotApplicable />
+          <NotApplicable />
+          <td style={tdNum}><Money value={hasPay ? grossM : 0} hidden={!showAll} onReveal={onReveal} disabled label="Gross" strong /></td>
+          <NotApplicable />
+          <NotApplicable />
+          <NotApplicable />
+          <NotApplicable />
+          <td style={tdNum}>
+            <Money value={hasPay ? netM : 0} hidden={!showAll} onReveal={onReveal} disabled label="Net before TDS" strong />
+            <div style={{ ...subLine, fontSize: 10.5 }}>before 1% TDS</div>
+          </td>
+        </>
+      ) : (
+        <>
+          <td style={tdNum}><Money value={hasPay ? c.basicM : 0} hidden={!showAll} onReveal={onReveal} disabled={locked || !hasPay} onChange={edit('basicM')} label="Basic" /></td>
+          <td style={tdNum}><Money value={hasPay ? c.hraM : 0} hidden={!showAll} onReveal={onReveal} disabled={locked || !hasPay} onChange={edit('hraM')} label="HRA" /></td>
+          <td style={tdNum}>
+            <Money value={hasPay ? c.specialM : 0} hidden={!showAll} onReveal={onReveal} disabled={locked || !hasPay} onChange={edit('specialM')} label="Special" invalid={c.specialM < 0} />
+          </td>
+          <td style={tdNum}><Money value={hasPay ? grossM : 0} hidden={!showAll} onReveal={onReveal} disabled={locked || !hasPay} onChange={edit('grossM')} label="Gross" strong /></td>
+          <td style={tdNum}><Money value={hasPay ? c.employerPfM : 0} hidden={!showAll} onReveal={onReveal} disabled={locked || !hasPay} onChange={edit('employerPfM')} label="Employer PF" /></td>
+          <td style={tdNum}><Money value={hasPay ? c.gratuityM : 0} hidden={!showAll} onReveal={onReveal} disabled={locked || !hasPay} onChange={edit('gratuityM')} label="Gratuity" /></td>
+          <td style={tdNum}><Money value={hasPay ? c.employeePfM : 0} hidden={!showAll} onReveal={onReveal} disabled={locked || !hasPay} onChange={edit('employeePfM')} label="Employee PF" /></td>
+          <td style={tdNum}>
+            <Money
+              value={c.professionalTaxM ?? null}
+              placeholder={hasPay ? `${ptM} auto` : ''}
+              hidden={!showAll} onReveal={onReveal}
+              disabled={locked || !hasPay}
+              width={74}
+              onChange={edit('professionalTaxM')}
+              onClear={() => onUpdate(id, withAutoPt)}
+              label="Professional tax"
+            />
+          </td>
+          <td style={tdNum}><Money value={hasPay ? netM : 0} hidden={!showAll} onReveal={onReveal} disabled={locked || !hasPay} onChange={edit('netM')} label="Net" strong /></td>
+        </>
+      )}
       <td style={tdNum}>
-        <Money value={hasPay ? c.specialM : 0} hidden={!showAll} disabled={locked || !hasPay} onChange={edit('specialM')} label="Special" invalid={c.specialM < 0} />
+        <Money value={draft.variablePay} hidden={!showAll} onReveal={onReveal} disabled={locked} onChange={(v) => onUpdate(id, (d) => ({ ...d, variablePay: v }))} label="Variable pay" />
       </td>
-      <td style={tdNum}><Money value={hasPay ? grossM : 0} hidden={!showAll} disabled={locked || !hasPay} onChange={edit('grossM')} label="Gross" strong /></td>
-      <td style={tdNum}><Money value={hasPay ? c.employerPfM : 0} hidden={!showAll} disabled={locked || !hasPay} onChange={edit('employerPfM')} label="Employer PF" /></td>
-      <td style={tdNum}><Money value={hasPay ? c.gratuityM : 0} hidden={!showAll} disabled={locked || !hasPay} onChange={edit('gratuityM')} label="Gratuity" /></td>
-      <td style={tdNum}><Money value={hasPay ? c.employeePfM : 0} hidden={!showAll} disabled={locked || !hasPay} onChange={edit('employeePfM')} label="Employee PF" /></td>
       <td style={tdNum}>
-        <Money
-          value={c.professionalTaxM ?? null}
-          placeholder={hasPay ? `${ptM} auto` : ''}
-          hidden={!showAll}
-          disabled={locked || !hasPay}
-          width={74}
-          onChange={edit('professionalTaxM')}
-          onClear={() => onUpdate(id, withAutoPt)}
-          label="Professional tax"
-        />
-      </td>
-      <td style={tdNum}><Money value={hasPay ? netM : 0} hidden={!showAll} disabled={locked || !hasPay} onChange={edit('netM')} label="Net" strong /></td>
-      <td style={tdNum}>
-        <Money value={draft.variablePay} hidden={!showAll} disabled={locked} onChange={(v) => onUpdate(id, (d) => ({ ...d, variablePay: v }))} label="Variable pay" />
-      </td>
-      <td style={tdNum}>
-        <Money value={draft.bonus} hidden={!showAll} disabled={locked} onChange={(v) => onUpdate(id, (d) => ({ ...d, bonus: v }))} label="Bonus" />
+        <Money value={draft.bonus} hidden={!showAll} onReveal={onReveal} disabled={locked} onChange={(v) => onUpdate(id, (d) => ({ ...d, bonus: v }))} label="Bonus" />
       </td>
       <td style={td}>
         <input
@@ -610,9 +637,15 @@ function RowTag({ row, self }: { row: SalarySetupRow; self: boolean }) {
   else if (!c) tag = { text: 'No salary yet', bg: '#fee2e2', fg: '#b91c1c' }
   else if (c.isPlaceholder) tag = { text: 'Dummy figure — replace it', bg: '#fef3c7', fg: '#b45309' }
   else if (c.startsLater) tag = { text: `Saved from ${fmtDate(c.effectiveFrom)}`, bg: '#ede9fe', fg: '#6d28d9' }
+  const contractor = row.isContractor ? (
+    <span style={{ fontSize: 10.5, fontWeight: 600, padding: '1px 7px', borderRadius: 10, background: '#e0f2fe', color: '#0369a1' }}>
+      Contractor · 1% TDS, no PF
+    </span>
+  ) : null
   const since = c && !c.startsLater && !c.isPlaceholder ? `On record since ${fmtDate(c.effectiveFrom)}` : null
   return (
     <div style={{ marginTop: 4, display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+      {contractor}
       {tag && (
         <span style={{ fontSize: 10.5, fontWeight: 600, padding: '1px 7px', borderRadius: 10, background: tag.bg, color: tag.fg }}>
           {tag.text}
@@ -623,11 +656,21 @@ function RowTag({ row, self }: { row: SalarySetupRow; self: boolean }) {
   )
 }
 
+/** A column that does not apply to this person (a contractor's PF, HRA…). */
+function NotApplicable() {
+  return (
+    <td style={{ ...tdNum, color: 'var(--muted, #94a3b8)' }} title="Not applicable to contractors">
+      —
+    </td>
+  )
+}
+
 /** A whole-rupee box. Hidden mode shows dots and cannot be edited. */
 function Money({
   value,
   onChange,
   onClear,
+  onReveal,
   hidden,
   disabled,
   invalid,
@@ -637,8 +680,9 @@ function Money({
   label,
 }: {
   value: number | null
-  onChange: (v: number) => void
+  onChange?: (v: number) => void
   onClear?: () => void
+  onReveal?: () => void
   hidden: boolean
   disabled?: boolean
   invalid?: boolean
@@ -648,7 +692,18 @@ function Money({
   label: string
 }) {
   if (hidden) {
-    return <span style={{ color: 'var(--muted, #94a3b8)', letterSpacing: 1 }}>{value ? '•••••' : '—'}</span>
+    // Editing needs the figures on screen; a click on the dots shows them.
+    return (
+      <button
+        type="button"
+        onClick={onReveal}
+        title="Show salaries to edit"
+        aria-label={`Show salaries to edit ${label}`}
+        style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--muted, #94a3b8)', letterSpacing: 1, font: 'inherit' }}
+      >
+        {value ? '•••••' : '—'}
+      </button>
+    )
   }
   return (
     <input
@@ -661,7 +716,7 @@ function Money({
       onChange={(e) => {
         const digits = e.target.value.replace(/[^\d]/g, '')
         if (digits === '' && onClear) onClear()
-        else onChange(Number(digits || 0))
+        else onChange?.(Number(digits || 0))
       }}
       style={{
         ...control,
