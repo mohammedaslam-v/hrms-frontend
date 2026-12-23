@@ -70,6 +70,10 @@ export interface ReportFilterDto {
   /** The screen's search box, so a download matches the table on screen. */
   search?: string;
   lopCategory?: 'all' | 'half_day' | 'full_day';
+  /** The table's Status dropdown, so a download matches the table on screen. */
+  status?: string;
+  /** The table's Work mode dropdown, so a download matches the table on screen. */
+  workMode?: string;
 }
 
 export interface ReportCatalogItem {

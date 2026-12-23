@@ -28,6 +28,10 @@ export const PAYROLL_REPORT_TYPES: ReadonlySet<ReportType> = new Set([
   'appraisals',
 ]);
 
+/** Every non-empty value one column holds, sorted, for a filter dropdown. */
+const distinctValues = (rows: Record<string, unknown>[], key: string): string[] =>
+  [...new Set(rows.map((row) => String(row[key] ?? '')).filter((v) => v && v !== '—'))].sort();
+
 /**
  * The cells the search box looks in.
  *
@@ -267,6 +271,9 @@ export const ReportsCenterPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [reportResult, setReportResult] = useState<ReportResult | null>(null);
   const [rowSearch, setRowSearch] = useState('');
+  // Narrow the loaded rows by an exact cell value. Empty means everything.
+  const [statusFilter, setStatusFilter] = useState('');
+  const [workModeFilter, setWorkModeFilter] = useState('');
   const [showAllReportAmounts, setShowAllReportAmounts] = useState(false);
 
   // The people this viewer may report on, from the same roster as the Team
@@ -398,6 +405,8 @@ export const ReportsCenterPage: React.FC = () => {
         lopCategory: selectedType === 'lop' && lopCategory !== 'all' ? lopCategory : undefined,
         // Download what is on screen, not what was on screen before typing.
         search: rowSearch.trim() || undefined,
+        status: activeStatus || undefined,
+        workMode: activeWorkMode || undefined,
       };
       await reportsApi.downloadCsv(filter);
     } catch (err: any) {
@@ -412,7 +421,7 @@ export const ReportsCenterPage: React.FC = () => {
   };
 
   const reportTitle = reportResult?.meta?.reportTitle || 'Report';
-  const allRows = reportResult?.rows || [];
+  const allRows = useMemo(() => reportResult?.rows || [], [reportResult]);
   const columns: ReportColumn[] = reportResult?.columns || [];
   const totals = reportResult?.totals;
 
@@ -425,13 +434,31 @@ export const ReportsCenterPage: React.FC = () => {
    * across the twenty — so match against all of them plus the code, instead of
    * picking one and having search silently do nothing on half the reports.
    */
+  const hasStatus = columns.some((c) => c.key === 'status');
+  const hasWorkMode = columns.some((c) => c.key === 'workMode');
+
+  // The choices are the values actually in this report, so a dropdown never
+  // offers a status that would empty the table.
+  const statusOptions = useMemo(() => (hasStatus ? distinctValues(allRows, 'status') : []), [allRows, hasStatus]);
+  const workModeOptions = useMemo(
+    () => (hasWorkMode ? distinctValues(allRows, 'workMode') : []),
+    [allRows, hasWorkMode],
+  );
+
+  // A choice the newly loaded report does not have counts as "all", or the
+  // table would silently go empty after switching report or date.
+  const activeStatus = statusOptions.includes(statusFilter) ? statusFilter : '';
+  const activeWorkMode = workModeOptions.includes(workModeFilter) ? workModeFilter : '';
+
   const filteredRows = useMemo(() => {
     const q = rowSearch.trim().toLowerCase();
-    if (!q) return allRows;
-    return allRows.filter((row) =>
-      SEARCHABLE_KEYS.some((key) => String(row[key] ?? '').toLowerCase().includes(q)),
+    return allRows.filter(
+      (row) =>
+        (!activeStatus || String(row.status ?? '') === activeStatus) &&
+        (!activeWorkMode || String(row.workMode ?? '') === activeWorkMode) &&
+        (!q || SEARCHABLE_KEYS.some((key) => String(row[key] ?? '').toLowerCase().includes(q))),
     );
-  }, [allRows, rowSearch]);
+  }, [allRows, rowSearch, activeStatus, activeWorkMode]);
 
   const rows = filteredRows;
   const reportNote = REPORT_NOTES[selectedType] || reportResult?.note || '';
@@ -889,6 +916,36 @@ export const ReportsCenterPage: React.FC = () => {
                   <EyeToggleIcon visible={showAllReportAmounts} />
                   <span>{showAllReportAmounts ? 'Hide figures' : 'Show figures'}</span>
                 </button>
+              )}
+              {statusOptions.length > 0 && (
+                <select
+                  value={activeStatus}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  aria-label="Filter rows by status"
+                  style={{ width: 160, height: 34 }}
+                >
+                  <option value="">All statuses</option>
+                  {statusOptions.map((v) => (
+                    <option key={v} value={v}>
+                      {v} ({allRows.filter((row) => String(row.status ?? '') === v).length})
+                    </option>
+                  ))}
+                </select>
+              )}
+              {workModeOptions.length > 0 && (
+                <select
+                  value={activeWorkMode}
+                  onChange={(e) => setWorkModeFilter(e.target.value)}
+                  aria-label="Filter rows by work mode"
+                  style={{ width: 140, height: 34 }}
+                >
+                  <option value="">All work modes</option>
+                  {workModeOptions.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
               )}
               <div style={{ position: 'relative', flexShrink: 0 }}>
               <input

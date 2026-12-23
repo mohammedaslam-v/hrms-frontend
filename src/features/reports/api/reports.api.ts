@@ -22,6 +22,7 @@ export const reportsApi = {
     if (filter.state) params.set('state', filter.state);
     if (filter.department && filter.department !== 'ALL') params.set('department', filter.department);
     if (filter.employeeId) params.set('employeeId', String(filter.employeeId));
+    if (filter.lopCategory && filter.lopCategory !== 'all') params.set('lopCategory', filter.lopCategory);
     // No `search` here on purpose: the table filters the rows it already has,
     // so narrowing this request would empty the very list being searched.
 
@@ -43,6 +44,9 @@ export const reportsApi = {
     // Narrow the file the same way the screen is narrowed, so a download after
     // searching gives the rows on screen rather than the whole report.
     if (filter.search?.trim()) params.set('search', filter.search.trim());
+    if (filter.status) params.set('status', filter.status);
+    if (filter.workMode) params.set('workMode', filter.workMode);
+    if (filter.lopCategory && filter.lopCategory !== 'all') params.set('lopCategory', filter.lopCategory);
 
     const blob = await fetchBlob(`/reports/export?${params.toString()}`);
     const url = URL.createObjectURL(blob);
