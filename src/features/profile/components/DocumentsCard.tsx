@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { messageOf } from '../../../shared/api/errors'
 import { MaskedValue } from '../../../shared/ui/MaskedField'
+import { PanStatusControl } from '../../salary-setup'
 import { profileApi } from '../profile.api'
 import type { DocumentKey, ProfileAccess, ProfileDocument } from '../profile.types'
 import { DOCUMENT_OPTIONS, UploadDocumentModal, type DocumentOption } from './UploadDocumentModal'
@@ -146,6 +147,9 @@ export function DocumentsCard({
           </button>
         )}
       </div>
+
+      {/* Admins mark whether this PAN is linked with Aadhaar; it decides the TDS rate. */}
+      {access === 'admin' && !isSelf && <PanStatusControl employeeId={employeeId} />}
 
       {isSpotlighted && missingDocs.length > 0 && (
         <div

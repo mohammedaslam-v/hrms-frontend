@@ -3,6 +3,8 @@ import type {
   AppraisalEmployeeRow,
   AppraisalInput,
   AppraisalsView,
+  PanStatusInput,
+  PanStatusView,
   SalarySetupInput,
   SalarySetupResult,
   SalarySetupView,
@@ -27,5 +29,16 @@ export const salarySetupApi = {
     request<AppraisalEmployeeRow>('/salary-setup/appraisals', {
       method: 'POST',
       body: JSON.stringify(input),
+    }),
+
+  /** Everyone's PAN and PAN status, or one person's (for their profile). */
+  panStatuses: (employeeId?: number) =>
+    request<PanStatusView>(employeeId ? `/salary-setup/pan-status?employeeId=${employeeId}` : '/salary-setup/pan-status'),
+
+  /** One row or many; each succeeds or fails on its own. */
+  savePanStatuses: (rows: PanStatusInput[]) =>
+    request<{ results: SalarySetupResult[] }>('/salary-setup/pan-status', {
+      method: 'POST',
+      body: JSON.stringify({ rows }),
     }),
 }

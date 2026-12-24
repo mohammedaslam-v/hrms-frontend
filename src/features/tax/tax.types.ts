@@ -49,6 +49,8 @@ export interface EmployeeTaxMeta {
   pan: string
   dateOfJoining: string
   isContractor: boolean
+  /** Set when TDS is at the higher rate: PAN inoperative, or no valid PAN on record. */
+  higherTds?: 'inoperative' | 'missing' | null
 }
 
 export interface MyTaxResponse {
@@ -75,6 +77,8 @@ export interface TaxRegisterRow {
   pan: string
   /** Flat 1% TDS u/s 194C, no slabs — files in 26Q, not 24Q. */
   isContractor: boolean
+  /** Set when TDS is at the higher rate (PAN inoperative / missing). */
+  higherTds?: 'inoperative' | 'missing' | null
   grossSalary: number
   stdDeduction: number
   taxableIncome: number

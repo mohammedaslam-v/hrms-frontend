@@ -10,8 +10,8 @@ import type { AppraisalEmployeeRow, AppraisalTimelineEntry, AppraisalsView, Time
  *
  * An appraisal is a salary revision marked as such. Payroll pays each month at
  * the salary in force that month, so the months before it keep the old pay; the
- * payslip for the month it starts shows an "Appraisal" box, later ones just the
- * new salary.
+ * payslips simply show the new salary from the month it starts. An appraisal
+ * saved for a later month shows as "Upcoming" until that month arrives.
  */
 export function AppraisalsTab() {
   const [view, setView] = useState<AppraisalsView | null>(null)
@@ -32,6 +32,10 @@ export function AppraisalsTab() {
   const [search, setSearch] = useState('')
   const [department, setDepartment] = useState('ALL')
   const [open, setOpen] = useState<number | null>(null)
+  const [appraisalFilter, setAppraisalFilter] = useState<AppraisalFilter>('all')
+  const [fromMonth, setFromMonth] = useState('')
+  const [toMonth, setToMonth] = useState('')
+  const [selected, setSelected] = useState<Set<number>>(new Set())
 
   useEffect(() => {
     let live = true
@@ -112,7 +116,7 @@ export function AppraisalsTab() {
       })
       setView((v) => (v ? { ...v, rows: v.rows.map((r) => (r.employeeId === row.employeeId ? row : r)) } : v))
       setNotice(
-        `Appraisal saved for ${row.fullName} from ${monthName(chosenMonth)}. It shows on the ${monthName(chosenMonth)} payslip; press Refresh on Payroll register for that month if it is already calculated.`,
+        `Appraisal saved for ${row.fullName} from ${monthName(chosenMonth)}. If that month's payroll is already calculated, press Refresh on Payroll register for it.`,
       )
       setOpen(row.employeeId)
       setCtcText('')
@@ -131,12 +135,50 @@ export function AppraisalsTab() {
   )
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return (view?.rows ?? []).filter(
-      (r) =>
-        (department === 'ALL' || r.department === department) &&
-        (!q || `${r.fullName} ${r.employeeCode} ${r.designation ?? ''}`.toLowerCase().includes(q)),
-    )
-  }, [view, search, department])
+    const ranged = Boolean(fromMonth || toMonth)
+    return (view?.rows ?? []).filter((r) => {
+      if (department !== 'ALL' && r.department !== department) return false
+      if (q && !`${r.fullName} ${r.employeeCode} ${r.designation ?? ''}`.toLowerCase().includes(q)) return false
+      const inRange = appraisalsIn(r, fromMonth, toMonth)
+      switch (appraisalFilter) {
+        case 'appraised':
+          return inRange.some((t) => !t.startsLater)
+        case 'upcoming':
+          return inRange.some((t) => t.startsLater)
+        case 'none':
+          return !r.timeline.some((t) => t.kind === 'appraisal')
+        default:
+          return ranged ? inRange.length > 0 : true
+      }
+    })
+  }, [view, search, department, appraisalFilter, fromMonth, toMonth])
+
+  const filtersOn = appraisalFilter !== 'all' || Boolean(fromMonth || toMonth) || department !== 'ALL' || search.trim() !== ''
+  const clearFilters = () => {
+    setAppraisalFilter('all')
+    setFromMonth('')
+    setToMonth('')
+    setDepartment('ALL')
+    setSearch('')
+  }
+  const allShownSelected = filtered.length > 0 && filtered.every((r) => selected.has(r.employeeId))
+  const toggleAllShown = () =>
+    setSelected((s) => {
+      const next = new Set(s)
+      for (const r of filtered) {
+        if (allShownSelected) next.delete(r.employeeId)
+        else next.add(r.employeeId)
+      }
+      return next
+    })
+  const toggleOne = (id: number) =>
+    setSelected((s) => {
+      const next = new Set(s)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const selectedRows = (view?.rows ?? []).filter((r) => selected.has(r.employeeId))
 
   if (loading) return <div style={emptyBox}>Loading appraisals…</div>
   if (!view) return <div style={emptyBox}>{error ?? 'Could not load appraisals.'}</div>
@@ -214,6 +256,7 @@ export function AppraisalsTab() {
               Current CTC {amt(person.currentCtc)}
               {person.currentSince ? ` since ${fmtDate(person.currentSince)}` : ''}
               {person.lastAppraisal ? ` · last appraisal ${fmtDate(person.lastAppraisal.effectiveFrom)}` : ' · no appraisal yet'}
+              {person.upcomingAppraisal ? ` · upcoming ${fmtDate(person.upcomingAppraisal.effectiveFrom)}` : ''}
             </div>
             {basis != null && newCtc > 0 && newCtc !== basis && (
               <Preview basis={basis} newCtc={newCtc} person={person} show={showAmounts} month={chosenMonth} />
@@ -235,13 +278,13 @@ export function AppraisalsTab() {
         </div>
         <div style={{ ...subLine, marginTop: 8 }}>
           Starts on the 1st of the month. Payroll pays the new salary from that month; earlier months keep the old pay.
-          The payslip for that month shows the appraisal. Saving again for the same month replaces it.
+          To correct an appraisal, save it again with the same start month — the new figure replaces the old one.
         </div>
       </section>
 
       {/* History */}
       <section style={{ ...card, padding: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 16px 6px' }}>
           <h3 style={{ ...cardTitle, margin: 0, flex: 1 }}>Appraisal history</h3>
           <input
             placeholder="Search name, code, title…"
@@ -255,20 +298,64 @@ export function AppraisalsTab() {
               <option key={d} value={d}>{d}</option>
             ))}
           </select>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '0 16px 12px' }}>
+          <select
+            value={appraisalFilter}
+            onChange={(e) => setAppraisalFilter(e.target.value as AppraisalFilter)}
+            style={{ ...control, width: 230 }}
+            aria-label="Appraisal filter"
+          >
+            <option value="all">All employees</option>
+            <option value="appraised">Appraised (already effective)</option>
+            <option value="upcoming">Upcoming (saved for a later month)</option>
+            <option value="none">Not appraised yet</option>
+          </select>
+          <span style={subLine}>Effective from</span>
+          <input type="month" value={fromMonth} onChange={(e) => setFromMonth(e.target.value)} style={{ ...control, width: 150 }} aria-label="From month" />
+          <span style={subLine}>to</span>
+          <input type="month" value={toMonth} onChange={(e) => setToMonth(e.target.value)} style={{ ...control, width: 150 }} aria-label="To month" />
+          {filtersOn && (
+            <button type="button" style={smallBtn} onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+          <div style={{ flex: 1 }} />
+          <span style={subLine}>
+            Showing {filtered.length} of {view.rows.length}
+          </span>
           <button
             type="button"
             style={smallBtn}
-            disabled={!showAmounts}
-            title={showAmounts ? undefined : 'Show amounts to export'}
-            onClick={() => downloadCsv(filtered)}
+            disabled={!showAmounts || filtered.length === 0}
+            title={showAmounts ? 'Appraisals of the employees shown, within the dates chosen' : 'Show amounts to download'}
+            onClick={() => downloadCsv(filtered, fromMonth, toMonth, 'appraisals-filtered.csv')}
           >
-            Export CSV
+            Download shown ({filtered.length})
+          </button>
+          <button
+            type="button"
+            style={smallBtn}
+            disabled={!showAmounts || selectedRows.length === 0}
+            title={showAmounts ? 'Appraisals of the ticked employees' : 'Show amounts to download'}
+            onClick={() => downloadCsv(selectedRows, '', '', 'appraisals-selected.csv')}
+          >
+            Download selected ({selectedRows.length})
           </button>
         </div>
         <div style={{ overflow: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr>
+                <th style={{ ...th, width: 36 }}>
+                  <input
+                    type="checkbox"
+                    aria-label="Select all shown"
+                    checked={allShownSelected}
+                    onChange={toggleAllShown}
+                    style={{ width: 'auto', margin: 0 }}
+                  />
+                </th>
                 <th style={th}>Employee</th>
                 <th style={th}>Department</th>
                 <th style={thNum}>Current CTC</th>
@@ -281,14 +368,23 @@ export function AppraisalsTab() {
             <tbody>
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} style={{ ...td, textAlign: 'center', padding: 30, color: 'var(--muted, #64748b)' }}>
+                  <td colSpan={8} style={{ ...td, textAlign: 'center', padding: 30, color: 'var(--muted, #64748b)' }}>
                     No employees match.
                   </td>
                 </tr>
               )}
               {filtered.map((r) => (
                 <React.Fragment key={r.employeeId}>
-                  <tr style={{ background: open === r.employeeId ? '#f0f9ff' : undefined }}>
+                  <tr style={{ background: open === r.employeeId || selected.has(r.employeeId) ? '#f0f9ff' : undefined }}>
+                    <td style={td}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${r.fullName}`}
+                        checked={selected.has(r.employeeId)}
+                        onChange={() => toggleOne(r.employeeId)}
+                        style={{ width: 'auto', margin: 0 }}
+                      />
+                    </td>
                     <td style={td}>
                       <div style={{ fontWeight: 600 }}>{r.fullName}</div>
                       <div style={subLine}>{r.employeeCode}{r.designation ? ` · ${r.designation}` : ''}</div>
@@ -304,6 +400,14 @@ export function AppraisalsTab() {
                         </>
                       ) : (
                         <span style={subLine}>None yet</span>
+                      )}
+                      {r.upcomingAppraisal && (
+                        <div>
+                          <span style={tag('#ede9fe', '#6d28d9')}>
+                            Upcoming {fmtDate(r.upcomingAppraisal.effectiveFrom)}
+                            {r.upcomingAppraisal.increasePct != null ? ` · ${signedPct(r.upcomingAppraisal.increasePct)}` : ''}
+                          </span>
+                        </div>
                       )}
                     </td>
                     <td style={tdNum}>{r.appraisalCount}</td>
@@ -327,7 +431,7 @@ export function AppraisalsTab() {
                   </tr>
                   {open === r.employeeId && (
                     <tr>
-                      <td colSpan={7} style={{ ...td, background: '#f8fafc' }}>
+                      <td colSpan={8} style={{ ...td, background: '#f8fafc' }}>
                         <Timeline entries={r.timeline} amt={amt} />
                       </td>
                     </tr>
@@ -341,6 +445,8 @@ export function AppraisalsTab() {
     </div>
   )
 }
+
+type AppraisalFilter = 'all' | 'appraised' | 'upcoming' | 'none'
 
 // ---- pieces ---------------------------------------------------------------------
 
@@ -409,7 +515,7 @@ function Preview({ basis, newCtc, person, show, month }: { basis: number; newCtc
         <PreviewRow label={person.isContractor ? 'Monthly net (before 1% TDS)' : 'Monthly net (before TDS)'} before={money(before.net)} after={money(after.net)} />
         <tr>
           <td colSpan={3} style={{ ...subLine, paddingTop: 6 }}>
-            New salary paid from {monthName(month)} · shown on the {monthName(month)} payslip
+            New salary paid from {monthName(month)}
           </td>
         </tr>
       </tbody>
@@ -517,21 +623,42 @@ function monthly(ctc: number, row: AppraisalEmployeeRow) {
   return { gross, net: gross - c.employeePfM - pt }
 }
 
-function downloadCsv(rows: AppraisalEmployeeRow[]) {
-  const header = ['Employee code', 'Name', 'Department', 'Effective from', 'Type', 'Previous CTC', 'New CTC', 'Change', 'Change %', 'Note', 'Entered by']
+/** Appraisals of these employees (within the months, when given), one line each. */
+function appraisalsIn(row: AppraisalEmployeeRow, fromMonth: string, toMonth: string): AppraisalTimelineEntry[] {
+  return row.timeline.filter((t) => {
+    if (t.kind !== 'appraisal') return false
+    const m = t.effectiveFrom.slice(0, 7)
+    return (!fromMonth || m >= fromMonth) && (!toMonth || m <= toMonth)
+  })
+}
+
+/**
+ * Appraisal records only (not joining salaries or other updates). Someone with
+ * no appraisal in range still gets one line, so a ticked person is never missing.
+ */
+function downloadCsv(rows: AppraisalEmployeeRow[], fromMonth: string, toMonth: string, fileName: string) {
+  const header = [
+    'Employee code', 'Name', 'Department', 'Designation', 'Current CTC', 'Effective from', 'Status',
+    'Previous CTC', 'New CTC', 'Increase', 'Increase %', 'Note', 'Entered by',
+  ]
   const lines = [header]
+  const num = (n: number | null) => (n == null ? '' : String(n))
   for (const r of rows) {
-    for (const t of r.timeline) {
+    const base = [r.employeeCode, r.fullName, r.department ?? '', r.designation ?? '', num(r.currentCtc)]
+    const appraisals = appraisalsIn(r, fromMonth, toMonth)
+    if (appraisals.length === 0) {
+      lines.push([...base, '', 'No appraisal', '', '', '', '', '', ''])
+      continue
+    }
+    for (const t of appraisals) {
       lines.push([
-        r.employeeCode,
-        r.fullName,
-        r.department ?? '',
+        ...base,
         t.effectiveFrom,
-        KIND_LABEL[t.kind].text + (t.startsLater ? ' (starts later)' : ''),
-        t.previousCtc == null ? '' : String(t.previousCtc),
+        t.startsLater ? 'Upcoming' : 'Effective',
+        num(t.previousCtc),
         String(t.ctc),
-        t.increase == null ? '' : String(t.increase),
-        t.increasePct == null ? '' : String(t.increasePct),
+        num(t.increase),
+        num(t.increasePct),
         t.note ?? '',
         t.enteredBy ?? '',
       ])
@@ -541,7 +668,7 @@ function downloadCsv(rows: AppraisalEmployeeRow[]) {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url
-  a.download = 'appraisal-history.csv'
+  a.download = fileName
   a.click()
   URL.revokeObjectURL(url)
 }

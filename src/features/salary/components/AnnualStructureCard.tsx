@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatInr } from '../../../shared/lib/format'
 import { EyeToggleIcon, MaskedValue } from '../../../shared/ui/MaskedField'
+import { higherTdsWhy } from '../salary.lines'
 import type { AnnualStructureView } from '../salary.types'
 
 interface AnnualStructureCardProps {
@@ -57,7 +58,7 @@ export function AnnualStructureCard({ structure }: AnnualStructureCardProps) {
             <span>Not applicable</span>
           </div>
           <div className="kv total">
-            <b>Annual TDS @ {pct}% (u/s 194C)</b>
+            <b>Annual TDS @ {pct}% {structure.higherTds ? `(${higherTdsWhy(structure.higherTds)})` : '(u/s 194C)'}</b>
             <span>{money('tds', 'Annual TDS', structure.annualTax)}</span>
           </div>
           <div className="hint" style={{ marginTop: 8, fontSize: 11.5 }}>
@@ -134,11 +135,16 @@ export function AnnualStructureCard({ structure }: AnnualStructureCardProps) {
             </span>
           </div>
           <div className="kv">
-            <b>Annual tax (new regime)</b>
+            <b>{structure.higherTds ? 'Annual tax (higher rate)' : 'Annual tax (new regime)'}</b>
             <span>
               <MaskedValue key={`as-tax-${showAll}`} value={formatInr(structure.annualTax)} label="Annual tax" defaultVisible={showAll} />
             </span>
           </div>
+          {structure.higherTds && (
+            <div className="hint" style={{ marginTop: 8, fontSize: 11.5, color: '#b45309' }}>
+              {higherTdsWhy(structure.higherTds)}: TDS is the higher of the normal tax and 20% of pay.
+            </div>
+          )}
         </div>
       )}
     </div>

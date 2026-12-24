@@ -4,6 +4,7 @@ import { EyeToggleIcon } from '../../shared/ui/MaskedField'
 import { formatInr } from '../../shared/lib/format'
 import type { SalaryField } from '../employees'
 import { AppraisalsTab } from './AppraisalsTab'
+import { PanStatusTab } from './PanStatusTab'
 import { salarySetupApi } from './salary-setup.api'
 import {
   type Draft,
@@ -21,11 +22,13 @@ import {
 import type { SalarySetupRow, SalarySetupView } from './salary-setup.types'
 
 type Show = 'all' | 'none' | 'placeholder' | 'changed'
-type Tab = 'setup' | 'appraisals'
+type Tab = 'setup' | 'appraisals' | 'pan'
 
-/** ?tab=appraisals opens straight on the Appraisals tab. */
-const initialTab = (): Tab =>
-  new URLSearchParams(window.location.search).get('tab') === 'appraisals' ? 'appraisals' : 'setup'
+/** ?tab=appraisals or ?tab=pan opens straight on that tab. */
+const initialTab = (): Tab => {
+  const t = new URLSearchParams(window.location.search).get('tab')
+  return t === 'appraisals' || t === 'pan' ? t : 'setup'
+}
 type RowStatus = { ok: boolean; message: string }
 
 /**
@@ -280,8 +283,8 @@ export function SalarySetupPage() {
   const changeTab = (next: Tab) => {
     setTab(next)
     const url = new URL(window.location.href)
-    if (next === 'appraisals') url.searchParams.set('tab', 'appraisals')
-    else url.searchParams.delete('tab')
+    if (next === 'setup') url.searchParams.delete('tab')
+    else url.searchParams.set('tab', next)
     window.history.replaceState(null, '', url)
   }
 
@@ -293,7 +296,9 @@ export function SalarySetupPage() {
         eyebrow={
           tab === 'appraisals'
             ? 'Appraisals — a new CTC from the 1st of a month, and everyone’s pay history'
-            : "Every employee's salary in one place — type the annual CTC and the rest fills in"
+            : tab === 'pan'
+              ? 'PAN status — mark each PAN Operative or Inoperative; payroll applies the higher TDS where needed'
+              : "Every employee's salary in one place — type the annual CTC and the rest fills in"
         }
       />
       <div role="tablist" style={tabBar}>
@@ -301,6 +306,7 @@ export function SalarySetupPage() {
           [
             ['setup', 'Salary setup'],
             ['appraisals', 'Appraisals'],
+            ['pan', 'PAN status'],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -318,11 +324,11 @@ export function SalarySetupPage() {
     </>
   )
 
-  if (tab === 'appraisals') {
+  if (tab !== 'setup') {
     return (
       <div style={{ paddingBottom: 60 }}>
         {hero}
-        <AppraisalsTab />
+        {tab === 'appraisals' ? <AppraisalsTab /> : <PanStatusTab />}
       </div>
     )
   }

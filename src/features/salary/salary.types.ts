@@ -74,14 +74,16 @@ export interface SalarySlip {
   /** Paid = the bank confirmed this slip; Provisional = may still change. */
   status: 'Paid' | 'Provisional'
   isFrozen: boolean
-  /** Set only on the payslip for the month an appraisal starts. */
-  appraisal?: SlipAppraisal | null
+  /** Set when this slip's TDS was taken at the higher rate. */
+  higherTds?: HigherTdsReason | null
 }
 
 export interface AnnualStructureView {
   /** A contractor: whole fee paid, no PF/HRA/gratuity, flat TDS. */
   isContractor?: boolean
   contractorTdsRate?: number
+  /** Set when the higher TDS rate applies to them now. */
+  higherTds?: HigherTdsReason | null
   ctc: number
   basicAnnual: number
   basicMonthly: number
@@ -145,13 +147,8 @@ export interface MySalaryView {
   company: CompanySalaryConfig
 }
 
-/** An appraisal, as the payslip for the month it starts shows it. */
-export interface SlipAppraisal {
-  effectiveFrom: string
-  /** Null when there was no earlier pay to compare with. */
-  previousCtc: number | null
-  newCtc: number
-  increase: number | null
-  increasePct: number | null
-  note: string | null
-}
+/**
+ * Why TDS is at the higher rate: the PAN was marked inoperative (not linked
+ * with Aadhaar), or no valid PAN is on record.
+ */
+export type HigherTdsReason = 'inoperative' | 'missing'

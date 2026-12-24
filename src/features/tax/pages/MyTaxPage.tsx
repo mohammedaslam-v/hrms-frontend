@@ -8,7 +8,7 @@ import { TaxComputationCard } from '../components/TaxComputationCard'
 import { SlabWiseTaxCard } from '../components/SlabWiseTaxCard'
 import { TdsScheduleCard } from '../components/TdsScheduleCard'
 import { ContractorTdsCard } from '../components/ContractorTdsCard'
-import { printTaxComputation } from '../tax.export'
+import { contractorRatePct, printTaxComputation } from '../tax.export'
 
 export function MyTaxPage() {
   const { id } = useParams<{ id?: string }>()
@@ -56,7 +56,7 @@ export function MyTaxPage() {
         eyebrow={
           isSelf
             ? taxData?.employee.isContractor
-              ? `CONTRACTOR · FLAT 1% TDS U/S 194C · FY ${taxData.company.fy}`
+              ? `CONTRACTOR · FLAT ${contractorRatePct(taxData.computation.contractorTdsRate)}% TDS · FY ${taxData.company.fy}`
               : `NEW REGIME U/S 115BAC · FY ${taxData?.company.fy ?? '2026-27'} (AY ${taxData?.company.ay ?? '2027-28'})`
             : taxData
               ? `Viewing tax computation for ${taxData.employee.name} (${taxData.employee.code}) · ${taxData.employee.department}`
@@ -130,6 +130,22 @@ export function MyTaxPage() {
 
       {taxData && !loading && (
         <div id="taxMine">
+          {taxData.employee.higherTds && (
+            <div className="notice bad" style={{ marginBottom: 12 }}>
+              <b>
+                {taxData.employee.higherTds === 'missing'
+                  ? 'No valid PAN is on record.'
+                  : 'This PAN is inoperative (not linked with Aadhaar).'}
+              </b>{' '}
+              {taxData.employee.isContractor
+                ? 'TDS is deducted at 20% instead of 1%.'
+                : 'TDS is the higher of the normal tax and 20% of pay.'}{' '}
+              {taxData.employee.higherTds === 'missing'
+                ? 'Add the PAN in your profile documents to return to the normal rate.'
+                : 'Once it is linked on the Income Tax portal, ask HR to mark it Operative.'}
+            </div>
+          )}
+
           {/* Top 4 KPI stat cards in grid g4 */}
           <TaxStatsCards computation={taxData.computation} />
 

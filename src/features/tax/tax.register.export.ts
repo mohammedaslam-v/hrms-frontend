@@ -18,7 +18,8 @@ export function exportTaxRegisterCsv(data: TaxRegisterResponse, department: stri
     .filter((r) => !department || r.department === department)
     .map((r) => [
       r.code, r.name, r.department, r.pan,
-      r.isContractor ? 'Contractor (1% u/s 194C)' : 'Employee',
+      (r.isContractor ? `Contractor (${r.higherTds ? '20' : '1'}%)` : 'Employee') +
+        (r.higherTds ? (r.higherTds === 'missing' ? ' · no PAN, higher TDS' : ' · PAN inoperative, higher TDS') : ''),
       r.grossSalary, r.stdDeduction, r.taxableIncome, r.slabTax,
       r.rebate87A, r.cessAmount, r.totalTax, r.monthlyTds, r.deductedTillDate,
     ])

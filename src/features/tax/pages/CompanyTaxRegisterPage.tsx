@@ -191,7 +191,20 @@ export function CompanyTaxRegisterPage() {
                         title="Contractor: flat 1% TDS u/s 194C, no slabs. Files in Form 26Q, not 24Q."
                         style={{ marginLeft: 6, background: '#fef3c7', color: '#b45309' }}
                       >
-                        Contractor · 1%
+                        Contractor · {row.higherTds ? '20' : '1'}%
+                      </span>
+                    )}
+                    {row.higherTds && (
+                      <span
+                        className="tag"
+                        title={
+                          row.higherTds === 'missing'
+                            ? 'No valid PAN on record: TDS at the higher rate.'
+                            : 'PAN inoperative (not linked with Aadhaar): TDS at the higher rate.'
+                        }
+                        style={{ marginLeft: 6, background: '#fee2e2', color: '#b91c1c' }}
+                      >
+                        {row.higherTds === 'missing' ? 'No PAN · higher TDS' : 'PAN inoperative · higher TDS'}
                       </span>
                     )}
                   </td>

@@ -80,7 +80,11 @@ export interface AppraisalEmployeeRow {
   isContractor: boolean
   currentCtc: number | null
   currentSince: string | null
+  /** The latest appraisal whose date has arrived. */
   lastAppraisal: { effectiveFrom: string; increasePct: number | null } | null
+  /** The next appraisal saved with a date still ahead. */
+  upcomingAppraisal: { effectiveFrom: string; increasePct: number | null } | null
+  /** Appraisals that have taken effect. */
   appraisalCount: number
   /** Newest first. */
   timeline: AppraisalTimelineEntry[]
@@ -101,4 +105,38 @@ export interface AppraisalInput {
   effectiveMonth: string
   newCtc: number
   note: string | null
+}
+
+// ---- PAN status ---------------------------------------------------------------
+
+/** What HR marked after checking the Income Tax portal; null = not checked yet. */
+export type PanStatus = 'operative' | 'inoperative'
+
+export interface PanStatusRow {
+  employeeId: number
+  employeeCode: string
+  fullName: string
+  designation: string | null
+  department: string | null
+  category: string | null
+  isContractor: boolean
+  /** The PAN on record; null when none. */
+  pan: string | null
+  /** False when missing or not in the right shape — the higher TDS rate then applies. */
+  hasValidPan: boolean
+  panStatus: PanStatus | null
+  checkedAt: string | null
+  checkedBy: string | null
+  /** Whether payroll takes the higher TDS rate for them, and why. */
+  higherTds: 'inoperative' | 'missing' | null
+}
+
+export interface PanStatusView {
+  rows: PanStatusRow[]
+  viewerId: number
+}
+
+export interface PanStatusInput {
+  employeeId: number
+  status: PanStatus | null
 }
