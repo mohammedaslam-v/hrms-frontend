@@ -36,6 +36,7 @@ export function AdminLifecycleControls({ employee, onRefresh }: Props) {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showSalaryModal, setShowSalaryModal] = useState(false)
   const [showLoginModal, setShowLoginModal] = useState(false)
+  const [showRejoinModal, setShowRejoinModal] = useState(false)
 
   // Loading and feedback states
   const [submitting, setSubmitting] = useState(false)
@@ -90,6 +91,12 @@ export function AdminLifecycleControls({ employee, onRefresh }: Props) {
 
   // Stop salary reason
   const [salaryReason, setSalaryReason] = useState('')
+
+  // Rejoin form fields
+  const [rejoinMode, setRejoinMode] = useState<'new_stint' | 'withdrawn'>('new_stint')
+  const [rejoinDate, setRejoinDate] = useState(new Date().toISOString().slice(0, 10))
+  const [rejoinNote, setRejoinNote] = useState('')
+  const leftOn = (employee.lastWorkingDay || employee.dateOfLeaving || '').slice(0, 10)
 
   // Delete confirmation code
   const [deleteConfirmCode, setDeleteConfirmCode] = useState('')
@@ -170,6 +177,35 @@ export function AdminLifecycleControls({ employee, onRefresh }: Props) {
       setTimeout(() => setSuccessMsg(null), 5000)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not update salary status.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleRejoinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setSubmitting(true)
+    try {
+      const res = await profileApi.rejoinEmployee(employee.employeeId, {
+        mode: rejoinMode,
+        rejoinDate: rejoinMode === 'new_stint' ? rejoinDate : undefined,
+        note: rejoinNote.trim() || undefined,
+      })
+      setIsExited(false)
+      setIsLoginDisabled(false)
+      setIsSalaryStopped(false)
+      setShowRejoinModal(false)
+      setRejoinNote('')
+      setSuccessMsg(
+        `${employee.fullName} has rejoined${
+          res?.dateOfJoining ? ` (joining date ${fmtDate(res.dateOfJoining)})` : ''
+        }. Login and salary are active again.`,
+      )
+      await onRefresh()
+      setTimeout(() => setSuccessMsg(null), 6000)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not rejoin this employee.')
     } finally {
       setSubmitting(false)
     }
@@ -440,6 +476,24 @@ export function AdminLifecycleControls({ employee, onRefresh }: Props) {
               ? 'Edit Exit Details'
               : 'Dismiss Employee'}
         </button>
+
+        {/* Rejoin: only once an exit is recorded. Undoes the exit, login and salary hold in one go. */}
+        {isExited && (
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => {
+              setError(null)
+              setRejoinMode('new_stint')
+              setRejoinDate(new Date().toISOString().slice(0, 10))
+              setShowRejoinModal(true)
+            }}
+            disabled={submitting}
+            style={{ background: '#0fa968', color: '#fff', border: 'none', fontWeight: 600 }}
+          >
+            ↩ {isContractor ? 'Rejoin Contractor' : 'Rejoin Employee'}
+          </button>
+        )}
 
         {/* Option 2: Stop Salary / Resume Salary — ONLY FOR FULL-TIME EMPLOYEES */}
         {!isContractor && (
@@ -826,6 +880,134 @@ export function AdminLifecycleControls({ employee, onRefresh }: Props) {
           </div>
         </div>
       )}
+
+      {/* =========================================================================
+          MODAL: REJOIN AN EXITED EMPLOYEE
+          ========================================================================= */}
+      <div className={`modal ${showRejoinModal ? 'on' : ''}`}>
+        <div className="box" style={{ maxWidth: 480 }}>
+          <div className="mh">
+            <div>
+              <h3 style={{ margin: 0, fontSize: 17 }}>
+                {isContractor ? 'Rejoin Contractor' : 'Rejoin Employee'}
+              </h3>
+              <div style={{ fontSize: 12.5, color: 'var(--muted2)', marginTop: 3 }}>
+                For <b>{employee.fullName}</b> ({employee.employeeCode})
+                {leftOn && <> · last working day {fmtDate(leftOn)}</>}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="x"
+              onClick={() => setShowRejoinModal(false)}
+              disabled={submitting}
+            >
+              ✕
+            </button>
+          </div>
+
+          <form onSubmit={handleRejoinSubmit}>
+            {employee.isRehireEligible === false && (
+              <div className="notice bad" style={{ marginBottom: 14, padding: '9px 14px', fontSize: 12.5 }}>
+                This person was marked <b>not eligible for rehire</b> when they left. Check before
+                continuing.
+              </div>
+            )}
+
+            <div className="f" style={{ marginBottom: 14 }}>
+              <label style={{ fontWeight: 600, fontSize: 12 }}>What happened?</label>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, marginTop: 6, cursor: 'pointer' }}>
+                <input
+                  type="radio"
+                  name="rejoinMode"
+                  checked={rejoinMode === 'new_stint'}
+                  onChange={() => setRejoinMode('new_stint')}
+                  style={{ marginTop: 3 }}
+                />
+                <span>
+                  <b>Rejoining after a break</b>
+                  <br />
+                  <span style={{ color: 'var(--muted2)', fontSize: 12 }}>
+                    The rejoin date becomes their new joining date. Attendance, leave and pay count from
+                    it; the gap is not charged.
+                  </span>
+                </span>
+              </label>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, marginTop: 8, cursor: 'pointer' }}>
+                <input
+                  type="radio"
+                  name="rejoinMode"
+                  checked={rejoinMode === 'withdrawn'}
+                  onChange={() => setRejoinMode('withdrawn')}
+                  style={{ marginTop: 3 }}
+                />
+                <span>
+                  <b>Exit withdrawn / recorded by mistake</b>
+                  <br />
+                  <span style={{ color: 'var(--muted2)', fontSize: 12 }}>
+                    Keeps the original joining date{employee.dateOfJoining ? ` (${fmtDate(employee.dateOfJoining)})` : ''} —
+                    continuous service, as if they never left.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            {rejoinMode === 'new_stint' && (
+              <div className="f" style={{ marginBottom: 14 }}>
+                <label htmlFor="rejoinDate" style={{ fontWeight: 600, fontSize: 12 }}>
+                  Rejoin date
+                </label>
+                <input
+                  id="rejoinDate"
+                  type="date"
+                  required
+                  min={leftOn || undefined}
+                  value={rejoinDate}
+                  onChange={(e) => setRejoinDate(e.target.value)}
+                />
+              </div>
+            )}
+
+            <div className="f" style={{ marginBottom: 14 }}>
+              <label htmlFor="rejoinNote" style={{ fontWeight: 600, fontSize: 12 }}>
+                Note (optional)
+              </label>
+              <input
+                id="rejoinNote"
+                type="text"
+                placeholder="e.g. Rejoined as Senior Program Specialist"
+                value={rejoinNote}
+                onChange={(e) => setRejoinNote(e.target.value)}
+              />
+            </div>
+
+            <ul style={{ fontSize: 12.5, color: 'var(--muted2)', paddingLeft: 18, marginBottom: 18, lineHeight: 1.6 }}>
+              <li>The recorded exit details are cleared (a copy is kept in the audit log).</li>
+              <li>Login is enabled{!isContractor && ' and salary is resumed'}.</li>
+              <li>Their admin-panel account is restored.</li>
+            </ul>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => setShowRejoinModal(false)}
+                disabled={submitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn"
+                disabled={submitting}
+                style={{ background: '#0fa968', color: '#fff' }}
+              >
+                {submitting ? 'Processing…' : 'Confirm Rejoin'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
 
       {/* =========================================================================
           MODAL 3: DISABLE LOGIN CONFIRMATION

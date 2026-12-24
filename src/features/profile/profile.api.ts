@@ -1,6 +1,7 @@
 import type {
   CompensationView,
   DismissEmployeePayload,
+  RejoinEmployeePayload,
   DocumentKey,
   HomeLocationStatus,
   ProfileDocument,
@@ -93,6 +94,13 @@ export const profileApi = {
   /** Admin: Dismiss employee with exit/resignation form details. */
   dismissEmployee: (employeeId: number, payload: DismissEmployeePayload) =>
     request<unknown>(`/profile/${employeeId}/dismiss`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  /** Admin: clear an exit and restore login and salary. */
+  rejoinEmployee: (employeeId: number, payload: RejoinEmployeePayload) =>
+    request<{ dateOfJoining: string }>(`/profile/${employeeId}/rejoin`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

@@ -145,6 +145,16 @@ export interface DismissEmployeePayload {
   exitNotes?: string
 }
 
+/**
+ * Bringing an exited employee back. 'new_stint' makes rejoinDate the new date
+ * of joining; 'withdrawn' keeps the original one (continuous service).
+ */
+export interface RejoinEmployeePayload {
+  mode: 'new_stint' | 'withdrawn'
+  rejoinDate?: string
+  note?: string
+}
+
 export interface ToggleSalaryPayload {
   stopped: boolean
   reason?: string
