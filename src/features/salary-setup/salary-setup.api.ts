@@ -1,5 +1,12 @@
 import { request } from '../../shared/api/client'
-import type { SalarySetupInput, SalarySetupResult, SalarySetupView } from './salary-setup.types'
+import type {
+  AppraisalEmployeeRow,
+  AppraisalInput,
+  AppraisalsView,
+  SalarySetupInput,
+  SalarySetupResult,
+  SalarySetupView,
+} from './salary-setup.types'
 
 export const salarySetupApi = {
   /** Every current employee with their latest saved pay. Admins only. */
@@ -10,5 +17,15 @@ export const salarySetupApi = {
     request<{ results: SalarySetupResult[] }>('/salary-setup', {
       method: 'POST',
       body: JSON.stringify({ rows }),
+    }),
+
+  /** Every current employee with their pay history, for the Appraisals tab. */
+  appraisals: () => request<AppraisalsView>('/salary-setup/appraisals'),
+
+  /** Records one appraisal; returns that person's row with the new timeline. */
+  saveAppraisal: (input: AppraisalInput) =>
+    request<AppraisalEmployeeRow>('/salary-setup/appraisals', {
+      method: 'POST',
+      body: JSON.stringify(input),
     }),
 }

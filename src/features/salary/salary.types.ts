@@ -74,6 +74,8 @@ export interface SalarySlip {
   /** Paid = the bank confirmed this slip; Provisional = may still change. */
   status: 'Paid' | 'Provisional'
   isFrozen: boolean
+  /** Set only on the payslip for the month an appraisal starts. */
+  appraisal?: SlipAppraisal | null
 }
 
 export interface AnnualStructureView {
@@ -141,4 +143,15 @@ export interface MySalaryView {
   history: PayslipHistoryItem[]
   loan: EmployeeLoanView | null
   company: CompanySalaryConfig
+}
+
+/** An appraisal, as the payslip for the month it starts shows it. */
+export interface SlipAppraisal {
+  effectiveFrom: string
+  /** Null when there was no earlier pay to compare with. */
+  previousCtc: number | null
+  newCtc: number
+  increase: number | null
+  increasePct: number | null
+  note: string | null
 }

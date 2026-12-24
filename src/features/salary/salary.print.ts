@@ -262,6 +262,7 @@ export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig
         </div>
       </div>
 
+      ${appraisalBox(slip)}
       <div class="slipgrid">
         <div>
           <h4>Earnings</h4>
@@ -305,4 +306,18 @@ export function printSlipDocument(slip: SalarySlip, company: CompanySalaryConfig
 
   w.document.write(html)
   w.document.close()
+}
+
+/** The appraisal box — only on the payslip for the month the appraisal starts. */
+function appraisalBox(slip: SalarySlip): string {
+  const a = slip.appraisal
+  if (!a) return ''
+  const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+  const date = new Date(`${a.effectiveFrom}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  const pct = a.increasePct != null ? ` (${a.increasePct > 0 ? '+' : ''}${a.increasePct}%)` : ''
+  const from = a.previousCtc != null ? `${inr(a.previousCtc)} → ` : ''
+  const note = a.note ? `<div style="margin-top:3px;opacity:.85">${escapeHtml(a.note)}</div>` : ''
+  return `<div style="margin:12px 0 4px;padding:9px 12px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:8px;font-size:12px;color:#14532d">
+        <b>Appraisal</b> — revised annual CTC from ${date}: ${from}<b>${inr(a.newCtc)}</b>${pct}${note}
+      </div>`
 }

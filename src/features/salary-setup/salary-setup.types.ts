@@ -48,3 +48,57 @@ export interface SalarySetupResult {
   ok: boolean
   error?: string
 }
+
+// ---- appraisals ---------------------------------------------------------------
+
+/** First pay on record, an appraisal, or any other salary update. */
+export type TimelineKind = 'joining' | 'appraisal' | 'revision'
+
+export interface AppraisalTimelineEntry {
+  effectiveFrom: string
+  ctc: number
+  previousCtc: number | null
+  increase: number | null
+  increasePct: number | null
+  kind: TimelineKind
+  note: string | null
+  enteredBy: string | null
+  /** Dated after today: agreed, not started yet. */
+  startsLater: boolean
+  isPlaceholder: boolean
+}
+
+export interface AppraisalEmployeeRow {
+  employeeId: number
+  employeeCode: string
+  fullName: string
+  designation: string | null
+  department: string | null
+  category: string | null
+  workState: string
+  dateOfJoining: string | null
+  isContractor: boolean
+  currentCtc: number | null
+  currentSince: string | null
+  lastAppraisal: { effectiveFrom: string; increasePct: number | null } | null
+  appraisalCount: number
+  /** Newest first. */
+  timeline: AppraisalTimelineEntry[]
+}
+
+export interface AppraisalsView {
+  rows: AppraisalEmployeeRow[]
+  viewerId: number
+  today: string
+  /** YYYY-MM, inclusive. */
+  earliestMonth: string
+  latestMonth: string
+}
+
+export interface AppraisalInput {
+  employeeId: number
+  /** YYYY-MM — the appraisal starts on the 1st. */
+  effectiveMonth: string
+  newCtc: number
+  note: string | null
+}

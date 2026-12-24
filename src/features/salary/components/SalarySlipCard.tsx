@@ -297,6 +297,46 @@ export function SalarySlipCard({
               </div>
             </div>
 
+            {/* Only on the payslip for the month an appraisal starts. */}
+            {slip.appraisal && (
+              <div
+                style={{
+                  margin: '14px 0 4px',
+                  padding: '10px 14px',
+                  borderRadius: 10,
+                  background: '#f0fdf4',
+                  border: '1px solid #bbf7d0',
+                  color: '#14532d',
+                  fontSize: 13,
+                }}
+              >
+                <b>Appraisal</b> — revised annual CTC from {appraisalDate(slip.appraisal.effectiveFrom)}:{' '}
+                {slip.appraisal.previousCtc != null && (
+                  <>
+                    <MaskedValue
+                      key={`appr-old-${showAllSalary}`}
+                      value={formatInr(slip.appraisal.previousCtc)}
+                      label="Previous CTC"
+                      defaultVisible={showAllSalary}
+                    />{' '}
+                    →{' '}
+                  </>
+                )}
+                <b>
+                  <MaskedValue
+                    key={`appr-new-${showAllSalary}`}
+                    value={formatInr(slip.appraisal.newCtc)}
+                    label="Revised CTC"
+                    defaultVisible={showAllSalary}
+                  />
+                </b>
+                {slip.appraisal.increasePct != null && (
+                  <> ({slip.appraisal.increasePct > 0 ? '+' : ''}{slip.appraisal.increasePct}%)</>
+                )}
+                {slip.appraisal.note && <div style={{ marginTop: 3, opacity: 0.85 }}>{slip.appraisal.note}</div>}
+              </div>
+            )}
+
             {/* Earnings & Deductions Tables */}
             <div className="slipgrid">
               <div>
@@ -617,3 +657,6 @@ export function SalarySlipCard({
     </div>
   )
 }
+
+const appraisalDate = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })

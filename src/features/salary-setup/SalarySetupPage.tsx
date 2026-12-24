@@ -3,6 +3,7 @@ import { PageHero } from '../../shared/ui/PageHero'
 import { EyeToggleIcon } from '../../shared/ui/MaskedField'
 import { formatInr } from '../../shared/lib/format'
 import type { SalaryField } from '../employees'
+import { AppraisalsTab } from './AppraisalsTab'
 import { salarySetupApi } from './salary-setup.api'
 import {
   type Draft,
@@ -20,6 +21,11 @@ import {
 import type { SalarySetupRow, SalarySetupView } from './salary-setup.types'
 
 type Show = 'all' | 'none' | 'placeholder' | 'changed'
+type Tab = 'setup' | 'appraisals'
+
+/** ?tab=appraisals opens straight on the Appraisals tab. */
+const initialTab = (): Tab =>
+  new URLSearchParams(window.location.search).get('tab') === 'appraisals' ? 'appraisals' : 'setup'
 type RowStatus = { ok: boolean; message: string }
 
 /**
@@ -31,6 +37,7 @@ type RowStatus = { ok: boolean; message: string }
  * they were worked at, and Payroll picks the new figure up on its next Refresh.
  */
 export function SalarySetupPage() {
+  const [tab, setTab] = useState<Tab>(initialTab)
   const [view, setView] = useState<SalarySetupView | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -270,13 +277,59 @@ export function SalarySetupPage() {
 
   const selectedDirty = selectedIds.filter((id) => dirtySet.has(id)).length
 
-  return (
-    <div style={{ paddingBottom: 60 }}>
+  const changeTab = (next: Tab) => {
+    setTab(next)
+    const url = new URL(window.location.href)
+    if (next === 'appraisals') url.searchParams.set('tab', 'appraisals')
+    else url.searchParams.delete('tab')
+    window.history.replaceState(null, '', url)
+  }
+
+  const hero = (
+    <>
       <PageHero
         navKey="salarysetup"
         title="Salary setup"
-        eyebrow="Every employee's salary in one place — type the annual CTC and the rest fills in"
+        eyebrow={
+          tab === 'appraisals'
+            ? 'Appraisals — a new CTC from the 1st of a month, and everyone’s pay history'
+            : "Every employee's salary in one place — type the annual CTC and the rest fills in"
+        }
       />
+      <div role="tablist" style={tabBar}>
+        {(
+          [
+            ['setup', 'Salary setup'],
+            ['appraisals', 'Appraisals'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => changeTab(key)}
+            style={{ ...tabBtn, ...(tab === key ? tabBtnOn : null) }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+
+  if (tab === 'appraisals') {
+    return (
+      <div style={{ paddingBottom: 60 }}>
+        {hero}
+        <AppraisalsTab />
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ paddingBottom: 60 }}>
+      {hero}
 
       {error && <Banner tone="bad" onDismiss={() => setError(null)}>{error}</Banner>}
       {notice && <Banner tone="good" onDismiss={() => setNotice(null)}>{notice}</Banner>}
@@ -862,3 +915,16 @@ const primaryBtn: React.CSSProperties = {
   fontSize: 13,
   fontWeight: 700,
 }
+const tabBar: React.CSSProperties = { display: 'flex', gap: 6, marginBottom: 14, borderBottom: '1px solid var(--line, #e2e8f0)' }
+const tabBtn: React.CSSProperties = {
+  padding: '9px 16px',
+  border: 'none',
+  borderBottom: '2px solid transparent',
+  background: 'none',
+  fontSize: 13.5,
+  fontWeight: 600,
+  color: 'var(--muted, #64748b)',
+  cursor: 'pointer',
+  marginBottom: -1,
+}
+const tabBtnOn: React.CSSProperties = { color: '#0284c7', borderBottomColor: '#0284c7' }
