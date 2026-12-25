@@ -1,49 +1,15 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { bankApi } from './bank.api'
-import type { BankAccountView, BankChangeState } from './bank.types'
+import type { BankAccountView, BankChangeState, BankRequestView } from './bank.types'
+import { ACCOUNT, IFSC, errorBox, input, label, last4, okBox, overlay, panel, row, when } from './bank.styles'
+import { OtpDialog } from './OtpDialog'
+import { RequestCard } from './RequestCard'
 import { RevealAccount } from './RevealAccount'
-
-const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/
-const ACCOUNT = /^\d{6,20}$/
-
-const when = (s: string | null | undefined) => (s ? s.slice(0, 16).replace('T', ' ') : '')
-const last4 = (v: string | null) => (v ? `XXXX ${v}` : 'none')
 
 type Step =
   | { kind: 'view' }
   | { kind: 'form' }
   | { kind: 'otp'; action: 'change' | 'approve'; challengeId: string; sentTo: string }
-
-const overlay: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(15, 23, 42, 0.65)',
-  zIndex: 1000,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: 16,
-}
-const panel: CSSProperties = {
-  background: 'var(--card, #fff)',
-  borderRadius: 14,
-  width: '100%',
-  maxWidth: 520,
-  maxHeight: '90vh',
-  overflowY: 'auto',
-  padding: 22,
-  boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
-}
-const label: CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4, color: 'var(--muted, #475569)' }
-const input: CSSProperties = {
-  width: '100%',
-  padding: '8px 10px',
-  border: '1px solid var(--border, #cbd5e1)',
-  borderRadius: 8,
-  fontSize: 14,
-  boxSizing: 'border-box',
-}
-const row: CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 12, padding: '4px 0', fontSize: 14 }
 
 function ChangeLine({ c }: { c: BankChangeState }) {
   return (
@@ -51,7 +17,7 @@ function ChangeLine({ c }: { c: BankChangeState }) {
       <b>{when(c.changedAt)}</b> by {c.changedByName ?? 'unknown'}: {last4(c.oldLast4)} → {last4(c.newLast4)}
       <div style={{ color: 'var(--muted, #64748b)' }}>
         {c.approvedAt
-          ? `Approved early by ${c.approvedByName ?? 'an admin'} on ${when(c.approvedAt)}`
+          ? `Approved by ${c.approvedByName ?? 'an admin'} on ${when(c.approvedAt)}`
           : c.onHold
             ? `Waiting: payable after ${when(c.holdUntil)}`
             : `Payable since ${when(c.holdUntil)}`}
@@ -62,8 +28,9 @@ function ChangeLine({ c }: { c: BankChangeState }) {
 
 /**
  * Admin popup for one employee's salary account: see it (masked, logged
- * reveal), its change history, approve a waiting change, or change it. Change
- * and approve both need the admin's emailed code.
+ * reveal), its change history, and any request waiting for approval. A new
+ * account entered here becomes a request two other admins must approve; a
+ * bank-name spelling fix is saved at once. Every step needs the admin's code.
  */
 export function BankAccountModal({
   employeeId,
@@ -86,6 +53,8 @@ export function BankAccountModal({
   const [confirmNo, setConfirmNo] = useState('')
   const [ifsc, setIfsc] = useState('')
   const [otp, setOtp] = useState('')
+  const [approvingRequest, setApprovingRequest] = useState<BankRequestView | null>(null)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let alive = true
@@ -101,7 +70,22 @@ export function BankAccountModal({
     return () => {
       alive = false
     }
-  }, [employeeId])
+  }, [employeeId, reload])
+
+  const requestAction = async (work: () => Promise<BankRequestView>, message: string) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await work()
+      setNotice(message)
+      setReload((n) => n + 1)
+      onChanged()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That did not work.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const sendCode = async (action: 'change' | 'approve') => {
     setBusy(true)
@@ -152,8 +136,8 @@ export function BankAccountModal({
       setNotice(
         step.action === 'approve'
           ? 'Approved. The new account can be paid now.'
-          : next.latestChange?.onHold
-            ? `Saved. The employee and HR were emailed. Payments to this account wait until ${when(next.latestChange.holdUntil)}, unless another admin approves it.`
+          : next.pendingRequest
+            ? 'Sent for approval. Two other admins must approve it before the account changes. The employee and HR were emailed.'
             : 'Saved.',
       )
       onChanged()
@@ -165,13 +149,14 @@ export function BankAccountModal({
   }
 
   const latest = view?.latestChange ?? null
+  const pending = view?.pendingRequest ?? null
 
   return (
     <div style={overlay} onClick={() => !busy && onClose()}>
       <div style={panel} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Bank account">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h3 style={{ margin: 0, fontSize: 17 }}>
-            Bank account{view ? `: ${view.fullName} (${view.employeeCode})` : ''}
+            🏦 Bank Account Change{view ? `: ${view.fullName} (${view.employeeCode})` : ''}
           </h3>
           <button type="button" className="btn" onClick={onClose} disabled={busy} aria-label="Close">
             ✕
@@ -179,12 +164,12 @@ export function BankAccountModal({
         </div>
 
         {error && (
-          <div className="notice" style={{ background: '#fef2f2', color: '#b91c1c', padding: 10, borderRadius: 8, marginBottom: 10, fontSize: 13 }}>
+          <div className="notice" style={errorBox}>
             {error}
           </div>
         )}
         {notice && (
-          <div className="notice" style={{ background: '#f0fdf4', color: '#166534', padding: 10, borderRadius: 8, marginBottom: 10, fontSize: 13 }}>
+          <div className="notice" style={okBox}>
             {notice}
           </div>
         )}
@@ -224,10 +209,24 @@ export function BankAccountModal({
               </div>
             )}
 
-            {step.kind === 'view' && (
+            {pending && (
+              <div style={{ margin: '12px 0' }}>
+                <RequestCard
+                  r={pending}
+                  busy={busy}
+                  onApprove={() => setApprovingRequest(pending)}
+                  onReject={(reason) =>
+                    void requestAction(() => bankApi.rejectRequest(pending.requestId, reason), 'Rejected. The employee was emailed the reason.')
+                  }
+                  onCancel={() => void requestAction(() => bankApi.cancelRequest(pending.requestId), 'Request withdrawn.')}
+                />
+              </div>
+            )}
+
+            {step.kind === 'view' && !pending && (
               <div style={{ margin: '14px 0' }}>
                 <button type="button" className="btn" onClick={() => { setNotice(null); setError(null); setStep({ kind: 'form' }) }}>
-                  Change bank account
+                  Bank Account Change
                 </button>
               </div>
             )}
@@ -235,8 +234,8 @@ export function BankAccountModal({
             {step.kind === 'form' && (
               <form onSubmit={submitForm} style={{ display: 'grid', gap: 10, margin: '14px 0' }}>
                 <div style={{ fontSize: 12, color: '#92400e', background: '#fffbeb', padding: 8, borderRadius: 8 }}>
-                  A change is emailed to the employee and HR, and the new account cannot be paid for {view.waitHours} hours
-                  unless another admin approves it. You will need a code from your email.
+                  A new account is sent for approval: two other admins must approve it before salary goes there. The
+                  employee and HR are emailed. You will need a code from your email.
                 </div>
                 <div>
                   <label style={label} htmlFor="bank-name">Bank name</label>
@@ -319,6 +318,24 @@ export function BankAccountModal({
               </div>
             </div>
           </form>
+        )}
+        {approvingRequest && (
+          <OtpDialog
+            title="Approve this bank account change"
+            sendCode={bankApi.requestOtp}
+            onClose={() => setApprovingRequest(null)}
+            onConfirm={async (challengeId, otp) => {
+              const v = await bankApi.approveRequest(approvingRequest.requestId, challengeId, otp)
+              setApprovingRequest(null)
+              setNotice(
+                v.status === 'approved'
+                  ? `Approved. The salary account is now XXXX ${v.newLast4}.`
+                  : 'First approval saved. One more admin needs to approve it.',
+              )
+              setReload((n) => n + 1)
+              onChanged()
+            }}
+          />
         )}
       </div>
     </div>

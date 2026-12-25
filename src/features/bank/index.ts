@@ -1,3 +1,6 @@
 export { BankAccountModal } from './BankAccountModal'
+export { BankRequestsPage } from './BankRequestsPage'
+export { BankRequestsPopup } from './BankRequestsPopup'
+export { MyBankChangeModal } from './MyBankChangeModal'
 export { RevealAccount } from './RevealAccount'
-export type { BankAccountView, BankChangeState } from './bank.types'
+export type { BankAccountView, BankChangeState, BankRequestView, MyBankView } from './bank.types'

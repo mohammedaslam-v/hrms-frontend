@@ -67,6 +67,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { key: 'add', path: '/employees/new', label: 'Add employee', tier: 'adm', color: '#0E9C93', built: true, icon: icon.personPlus },
       { key: 'payroll', path: '/payroll', label: 'Payroll register', tier: 'adm', color: '#0C8CD4', built: true, icon: icon.banknote },
       { key: 'salarysetup', path: '/salary-setup', label: 'Salary setup', tier: 'adm', color: '#0E9C93', built: true, icon: icon.wallet },
+      { key: 'bankrequests', path: '/bank-requests', label: 'Bank account changes', tier: 'adm', color: '#0369A1', built: true, icon: icon.banknote },
       { key: 'reimbursements', path: '/reimbursement-approvals', label: 'Reimbursement & Loan', tier: 'adm', color: '#10B981', built: true, icon: icon.receipt },
       { key: 'alltax', path: '/tax-register', label: 'Company TDS register', tier: 'adm', color: '#DC3E43', built: true, icon: icon.ledger },
       { key: 'admin_policies', path: '/admin/policies', label: 'Manage policies', tier: 'adm', color: '#6366F1', built: true, icon: icon.policyDoc },

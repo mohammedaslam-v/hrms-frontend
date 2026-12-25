@@ -4,6 +4,7 @@ import { Rail } from './Rail'
 import { MobileNavDrawer } from './MobileNavDrawer'
 import { MobileBottomNav } from './MobileBottomNav'
 import { useAuth } from '../app/auth-context'
+import { BankRequestsPopup } from '../features/bank'
 import { ALL_NAV_ITEMS, TIER_NAME, type NavItem } from '../navigation/nav-items'
 import { TIER_LABEL } from '../shared/types/session'
 import { Toast, type ToastMessage } from '../shared/ui/Toast'
@@ -168,6 +169,8 @@ export function AppShell() {
             <Outlet />
           )}
         </main>
+        {/* Admins: bank account changes waiting for their approval, once per session. */}
+        {employee.tiers.includes('admin') && <BankRequestsPopup />}
       </div>
 
       {/* Mobile fixed bottom navigation */}

@@ -281,6 +281,15 @@ export const PayrollRegisterPage: React.FC = () => {
     [filteredEmployees, isClosed, payOff],
   );
 
+  // Why nobody can be ticked, so an empty selection is never a mystery.
+  const selectAllWhyNot = isClosed
+    ? 'This month is closed.'
+    : payOff
+      ? 'Salary payments are switched off for now, so nobody can be selected for payment.'
+      : selectableEmployees.length === 0
+        ? 'Nobody in this list can be paid right now (already paid, on hold, bank details missing, or not calculated).'
+        : null;
+
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSelectedIds(e.target.checked ? selectableEmployees.map((emp) => emp.employeeId) : []);
   };
@@ -408,6 +417,42 @@ export const PayrollRegisterPage: React.FC = () => {
             }}
           >
             ⚡ Push Selected ({selectedIds.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setSelectedIds(
+                selectedIds.length === selectableEmployees.length && selectableEmployees.length > 0
+                  ? []
+                  : selectableEmployees.map((emp) => emp.employeeId),
+              )
+            }
+            disabled={selectableEmployees.length === 0}
+            title={selectAllWhyNot ?? 'Ticks everyone in the list who can be paid now'}
+            style={outlineBtn('#0284c7', '#f0f9ff', '#075985')}
+          >
+            {selectedIds.length === selectableEmployees.length && selectableEmployees.length > 0
+              ? 'Clear selection'
+              : `Select all payable (${selectableEmployees.length})`}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/salary-setup?tab=appraisals')}
+            title="Appraisal history for everyone, with filters and download"
+            style={outlineBtn('#6d28d9', '#f5f3ff', '#5b21b6')}
+          >
+            📈 Appraisal report
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/tax-register')}
+            title="Income tax (TDS) for everyone, with download"
+            style={outlineBtn('#DC3E43', '#fef2f2', '#991b1b')}
+          >
+            🧾 Income tax report
           </button>
 
           <button
@@ -561,6 +606,7 @@ export const PayrollRegisterPage: React.FC = () => {
                       }
                       onChange={handleSelectAll}
                       disabled={selectableEmployees.length === 0}
+                      title={selectAllWhyNot ?? 'Select everyone who can be paid'}
                     />
                   </th>
                   <th style={th}>Employee</th>

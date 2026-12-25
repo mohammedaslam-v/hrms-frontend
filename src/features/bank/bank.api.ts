@@ -1,5 +1,5 @@
 import { request } from '../../shared/api/client'
-import type { BankAccountView } from './bank.types'
+import type { BankAccountView, BankRequestView, MyBankView } from './bank.types'
 
 /**
  * Bank details live behind their own admin-only API: every change and every
@@ -30,4 +30,39 @@ export const bankApi = {
 
   reveal: (employeeId: number) =>
     request<{ accountNo: string | null }>(`/bank-accounts/${employeeId}/reveal`, { method: 'POST' }),
+
+  // ── your own account (any employee) ──
+
+  mine: () => request<MyBankView>('/bank-accounts/me'),
+
+  /** Emails you a code to confirm your request. */
+  requestMyOtp: () =>
+    request<{ challengeId: string; sentTo: string }>('/bank-accounts/me/request-otp', { method: 'POST' }),
+
+  submitMine: (body: { bankName: string; accountNo: string; ifscCode: string; challengeId: string; otp: string }) =>
+    request<MyBankView>('/bank-accounts/me/requests', { method: 'POST', body: JSON.stringify(body) }),
+
+  cancelMine: (requestId: number) =>
+    request<MyBankView>(`/bank-accounts/me/requests/${requestId}/cancel`, { method: 'POST' }),
+
+  // ── admin: requests ──
+
+  requests: (status: 'pending' | 'all') => request<BankRequestView[]>(`/bank-accounts/requests?status=${status}`),
+
+  awaitingMe: () => request<{ count: number }>('/bank-accounts/requests/awaiting-me'),
+
+  approveRequest: (requestId: number, challengeId: string, otp: string) =>
+    request<BankRequestView>(`/bank-accounts/requests/${requestId}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ challengeId, otp }),
+    }),
+
+  rejectRequest: (requestId: number, reason: string) =>
+    request<BankRequestView>(`/bank-accounts/requests/${requestId}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+
+  cancelRequest: (requestId: number) =>
+    request<BankRequestView>(`/bank-accounts/requests/${requestId}/cancel`, { method: 'POST' }),
 }

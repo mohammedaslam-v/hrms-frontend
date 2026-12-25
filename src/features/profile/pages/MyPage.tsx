@@ -14,7 +14,7 @@ import { MonthCalendarCard, TodayCard } from '../../attendance'
 import { AdminLifecycleControls } from '../components/AdminLifecycleControls'
 import { OnLeaveTodayBanner } from '../components/OnLeaveTodayBanner'
 import { EditPersonalDetailsModal } from '../components/EditPersonalDetailsModal'
-import { BankAccountModal, RevealAccount } from '../../bank'
+import { BankAccountModal, MyBankChangeModal, RevealAccount } from '../../bank'
 import { Toast, type ToastMessage } from '../../../shared/ui/Toast'
 import { WORK_MODE_CLASS, type ProfileView, type WorkMode } from '../profile.types'
 import {
@@ -96,6 +96,7 @@ export function MyPage() {
   const [error, setError] = useState<string | null>(null)
   const [showEditDetails, setShowEditDetails] = useState(false)
   const [showBank, setShowBank] = useState(false)
+  const [showMyBank, setShowMyBank] = useState(false)
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const [adminBypassed, setAdminBypassed] = useState(false)
   const [popupDismissed, setPopupDismissed] = useState(false)
@@ -481,6 +482,21 @@ export function MyPage() {
             <Row label="Date of joining" value={fmtDate(view.dateOfJoining)} />
             <Row label="Work location" value={view.workState} />
             <Row label="Leave balance" value={`${view.leaveBalance} days`} />
+            {view.isSelf && (
+              <Row
+                label="Bank account"
+                value={
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: '2px 8px', fontSize: 12 }}
+                    onClick={() => setShowMyBank(true)}
+                  >
+                    🏦 Bank Account Change
+                  </button>
+                }
+              />
+            )}
             {view.access === 'admin' && (
               <>
                 {view.confirmationDate && (
@@ -510,7 +526,7 @@ export function MyPage() {
                           style={{ padding: '2px 8px', fontSize: 12 }}
                           onClick={() => setShowBank(true)}
                         >
-                          {view.accountNo ? 'Change / history' : 'Add'}
+                          🏦 Bank Account Change
                         </button>
                       )}
                     </span>
@@ -624,6 +640,10 @@ export function MyPage() {
           onClose={() => setShowBank(false)}
           onChanged={() => void load(true)}
         />
+      )}
+
+      {showMyBank && (
+        <MyBankChangeModal onClose={() => setShowMyBank(false)} onChanged={() => void load(true)} />
       )}
 
       {showEditDetails && view && (

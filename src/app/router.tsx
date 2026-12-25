@@ -22,6 +22,7 @@ import { ReportsCenterPage } from '../features/reports'
 import { AttendanceActivityPage } from '../features/attendance'
 import { AdminPoliciesPage, EmployeePoliciesPage } from '../features/policies'
 import { ManageDepartmentsPage } from '../features/departments'
+import { BankRequestsPage } from '../features/bank'
 
 /**
  * Which screen answers each rail entry.
@@ -52,6 +53,7 @@ const PAGES: Record<string, ReactNode> = {
   policies: <EmployeePoliciesPage />,
   admin_policies: <AdminPoliciesPage />,
   admin_departments: <ManageDepartmentsPage />,
+  bankrequests: <BankRequestsPage />,
 }
 
 export function AppRouter() {
