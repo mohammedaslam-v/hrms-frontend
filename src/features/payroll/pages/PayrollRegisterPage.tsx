@@ -15,11 +15,13 @@ import { BulkPushModal } from '../components/BulkPushModal';
 import { CsvImportModal } from '../components/CsvImportModal';
 import { BankAccountModal, RevealAccount } from '../../bank';
 import { EditPayModal } from '../components/EditPayModal';
+import { HoldReasonModal } from '../components/HoldReasonModal';
 import { DisburseOtpModal } from '../../reimbursement/components/DisburseOtpModal';
 import { formatInr } from '../../../shared/lib/format';
 import { EyeToggleIcon, MaskedValue } from '../../../shared/ui/MaskedField';
 
 type StatusFilter = 'ALL' | PayrollRowStatus;
+type EmploymentFilter = 'ALL' | 'active' | 'resigned';
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'ALL', label: 'All statuses' },
@@ -52,6 +54,14 @@ type PendingPush =
   | { kind: 'single'; employee: PayrollEmployeeItem; challengeId: string; sentTo: string }
   | { kind: 'bulk'; employees: PayrollEmployeeItem[]; mode: 'NEFT' | 'IMPS'; challengeId: string; sentTo: string };
 
+/** 2026-11-20 → 20 Nov 2026 */
+const formatDay = (value: string) => {
+  const d = new Date(`${value.slice(0, 10)}T00:00:00`);
+  return Number.isNaN(d.getTime())
+    ? value
+    : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
 const formatWhen = (value: string | null) => {
   if (!value) return '';
   const d = new Date(value.includes('T') ? value : value.replace(' ', 'T'));
@@ -75,6 +85,7 @@ export const PayrollRegisterPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [employmentFilter, setEmploymentFilter] = useState<EmploymentFilter>('ALL');
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [showAllSalaries, setShowAllSalaries] = useState(false);
@@ -84,6 +95,7 @@ export const PayrollRegisterPage: React.FC = () => {
   const [editingBankEmployee, setEditingBankEmployee] = useState<PayrollEmployeeItem | null>(null);
   const [editingPay, setEditingPay] = useState<PayrollEmployeeItem | null>(null);
   const [pendingPush, setPendingPush] = useState<PendingPush | null>(null);
+  const [holdingEmployee, setHoldingEmployee] = useState<PayrollEmployeeItem | null>(null);
 
   const loadData = useCallback(async (monthKey?: string) => {
     try {
@@ -163,16 +175,22 @@ export const PayrollRegisterPage: React.FC = () => {
     }
   };
 
-  const handleHold = async (emp: PayrollEmployeeItem, hold: boolean) => {
+  /** Called from the reason dialog; errors are shown inside it. */
+  const confirmHold = async (reason: string) => {
+    if (!viewData || !holdingEmployee) return;
+    const row = await payrollApi.holdSlip(holdingEmployee.employeeId, viewData.monthKey, reason);
+    replaceRow(row);
+    setSelectedIds((prev) => prev.filter((id) => id !== row.employeeId));
+    setHoldingEmployee(null);
+    setNotice(`${row.fullName}'s salary is on hold.`);
+  };
+
+  const handleRelease = async (emp: PayrollEmployeeItem) => {
     if (!viewData) return;
     try {
       setBusyId(emp.employeeId);
       setError(null);
-      const row = hold
-        ? await payrollApi.holdSlip(emp.employeeId, viewData.monthKey)
-        : await payrollApi.releaseSlip(emp.employeeId, viewData.monthKey);
-      replaceRow(row);
-      setSelectedIds((prev) => prev.filter((id) => id !== emp.employeeId));
+      replaceRow(await payrollApi.releaseSlip(emp.employeeId, viewData.monthKey));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not change the slip');
     } finally {
@@ -266,9 +284,17 @@ export const PayrollRegisterPage: React.FC = () => {
         emp.designation.toLowerCase().includes(q);
       const matchesDept = deptFilter === 'ALL' || emp.department === deptFilter;
       const matchesStatus = statusFilter === 'ALL' || emp.status === statusFilter;
-      return matchesSearch && matchesDept && matchesStatus;
+      const matchesEmployment =
+        employmentFilter === 'ALL' || (employmentFilter === 'resigned' ? emp.resigned : !emp.resigned);
+      return matchesSearch && matchesDept && matchesStatus && matchesEmployment;
     });
-  }, [viewData, searchQuery, deptFilter, statusFilter]);
+  }, [viewData, searchQuery, deptFilter, statusFilter, employmentFilter]);
+
+  const employmentCounts = useMemo(() => {
+    const all = viewData?.employees ?? [];
+    const resigned = all.filter((e) => e.resigned).length;
+    return { active: all.length - resigned, resigned };
+  }, [viewData]);
 
   const statusCounts = useMemo(() => {
     const counts: Partial<Record<PayrollRowStatus, number>> = {};
@@ -553,6 +579,17 @@ export const PayrollRegisterPage: React.FC = () => {
               </select>
 
               <select
+                value={employmentFilter}
+                onChange={(e) => setEmploymentFilter(e.target.value as EmploymentFilter)}
+                style={{ ...filterControl, width: 190 }}
+                aria-label="Active or resigned"
+              >
+                <option value="ALL">Active + Resigned ({employmentCounts.active + employmentCounts.resigned})</option>
+                <option value="active">Active ({employmentCounts.active})</option>
+                <option value="resigned">Resigned ({employmentCounts.resigned})</option>
+              </select>
+
+              <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
                 style={{ ...filterControl, width: 190 }}
@@ -645,8 +682,8 @@ export const PayrollRegisterPage: React.FC = () => {
                       onToggle={() => handleToggleSelect(emp.employeeId)}
                       onOpenProfile={() => navigate(`/pay/${emp.employeeId}?month=${viewData?.monthKey}`)}
                       onEditPay={() => setEditingPay(emp)}
-                      onHold={() => handleHold(emp, true)}
-                      onRelease={() => handleHold(emp, false)}
+                      onHold={() => setHoldingEmployee(emp)}
+                      onRelease={() => handleRelease(emp)}
                       onPush={() => startSinglePush(emp)}
                       onEditBank={() => setEditingBankEmployee(emp)}
                     />
@@ -703,6 +740,15 @@ export const PayrollRegisterPage: React.FC = () => {
             void payrollApi.getPayrollView(viewData.monthKey).then(setViewData).catch(() => undefined);
           }}
           onClose={() => setEditingPay(null)}
+        />
+      )}
+
+      {holdingEmployee && viewData && (
+        <HoldReasonModal
+          employeeName={holdingEmployee.fullName}
+          monthLabel={viewData.monthLabel}
+          onConfirm={confirmHold}
+          onClose={() => setHoldingEmployee(null)}
         />
       )}
 
@@ -787,6 +833,11 @@ const PayrollRow: React.FC<PayrollRowProps> = ({
           <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#0284c7' }}>{emp.employeeCode}</span> ·{' '}
           {emp.designation} · {emp.department}
         </div>
+        {emp.resigned && emp.dateOfLeaving && (
+          <span style={resignedTag} title="Last working day has passed">
+            Resigned · last day {formatDay(emp.dateOfLeaving)}
+          </span>
+        )}
       </td>
 
       <td style={td}>
@@ -892,6 +943,15 @@ const PayrollRow: React.FC<PayrollRowProps> = ({
         {emp.status === 'failed' && emp.failureReason && (
           <div style={{ fontSize: '10.5px', color: '#991b1b', marginTop: 2, maxWidth: 160, wordBreak: 'break-word' }}>
             {emp.failureReason}
+          </div>
+        )}
+        {emp.status === 'on_hold' && emp.hold && (
+          <div
+            style={{ fontSize: '10.5px', color: '#5b21b6', marginTop: 3, maxWidth: 180, wordBreak: 'break-word' }}
+            title={`Held${emp.hold.byName ? ` by ${emp.hold.byName}` : ''}${emp.hold.at ? ` on ${formatWhen(emp.hold.at)}` : ''}`}
+          >
+            <b>Reason:</b> {emp.hold.reason}
+            {emp.hold.byName && <div style={{ color: 'var(--muted, #64748b)' }}>by {emp.hold.byName}</div>}
           </div>
         )}
         {calculated && emp.payBlocker && (emp.status === 'draft' || emp.status === 'failed') && (
@@ -1124,6 +1184,18 @@ const th: React.CSSProperties = { padding: '12px 16px', fontWeight: 700 };
 const td: React.CSSProperties = { padding: '14px 16px', verticalAlign: 'top' };
 const emptyCell: React.CSSProperties = { padding: '40px', textAlign: 'center', color: 'var(--muted, #64748b)' };
 const subLine: React.CSSProperties = { fontSize: '11px', color: 'var(--muted, #64748b)', fontWeight: 400 };
+
+const resignedTag: React.CSSProperties = {
+  display: 'inline-block',
+  marginTop: 4,
+  padding: '1px 8px',
+  borderRadius: 999,
+  border: '1px solid #fecaca',
+  background: '#fef2f2',
+  color: '#b91c1c',
+  fontSize: '10.5px',
+  fontWeight: 700,
+};
 
 const rowBtn: React.CSSProperties = {
   padding: '5px 9px',

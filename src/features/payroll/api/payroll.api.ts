@@ -49,8 +49,11 @@ export const payrollApi = {
       body: JSON.stringify(body),
     }),
 
-  holdSlip: (employeeId: number, monthKey: string) =>
-    request<PayrollEmployeeItem>(`${slipPath(employeeId, monthKey)}/hold`, { method: 'POST' }),
+  holdSlip: (employeeId: number, monthKey: string, reason: string) =>
+    request<PayrollEmployeeItem>(`${slipPath(employeeId, monthKey)}/hold`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
 
   releaseSlip: (employeeId: number, monthKey: string) =>
     request<PayrollEmployeeItem>(`${slipPath(employeeId, monthKey)}/release`, { method: 'POST' }),

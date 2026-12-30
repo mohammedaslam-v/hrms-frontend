@@ -24,7 +24,8 @@ export const PayrollKpiCards: React.FC<PayrollKpiCardsProps> = ({ kpis }) => {
           {kpis.onPayroll} <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--muted, #64748b)' }}>employees</span>
         </div>
         <div style={{ fontSize: '12px', color: 'var(--muted, #64748b)', marginTop: '4px' }}>
-          Active this month
+          {kpis.activeCount ?? kpis.onPayroll} active
+          {(kpis.resignedCount ?? 0) > 0 && ` · ${kpis.resignedCount} resigned (paid for days worked)`}
         </div>
       </div>
 
