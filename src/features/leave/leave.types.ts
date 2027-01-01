@@ -1,4 +1,23 @@
-export type LeaveType = 'Casual' | 'Sick' | 'Earned' | 'Unpaid'
+export type LeaveType = 'Casual' | 'Sick' | 'Earned' | 'Unpaid' | 'Holiday'
+
+/** Leave figures: one decimal for half days, two for a 1.25 monthly credit. */
+export const fmtDays = (n: number): string =>
+  Math.round(n * 10) === Math.round(n * 100) / 10 ? n.toFixed(1) : n.toFixed(2)
+
+/** The year's optional holidays as one employee sees them. */
+export interface OptionalHolidaysView {
+  limit: number
+  used: number
+  items: {
+    id: number
+    leaveYear: number
+    name: string
+    /** Null: the employee picks the date (e.g. Diwali). */
+    date: string | null
+    takenRef: string | null
+    takenStatus: 'Pending' | 'Approved' | null
+  }[]
+}
 
 /** Which half of the day a half-day request covers. */
 export type HalfDaySession = 'first' | 'second'
@@ -77,6 +96,8 @@ export interface LeaveRequest {
   grandManagerName?: string | null
   awaitingApproval?: 'direct' | 'senior' | 'both' | null
   decisionNote?: string | null
+  /** 'Holiday' requests: which optional holiday. */
+  holidayName?: string | null
 }
 
 export interface LeavePolicy {
@@ -99,6 +120,7 @@ export interface MyLeaveView {
   requests: LeaveRequest[]
   policy: LeavePolicy
   monthlyTaken: { month: string; days: number }[]
+  optionalHolidays?: OptionalHolidaysView
 }
 
 export interface LeavePreview {
@@ -127,6 +149,8 @@ export interface ApplyLeavePayload {
   toDate: string
   isHalfDay: boolean
   reason: string
+  /** Required for 'Holiday'. */
+  optionalHolidayId?: number | null
 }
 
 // ---------------------------------------------------------------- approvals
@@ -162,6 +186,7 @@ export interface PendingApproval {
   hasViewerApproved?: boolean
   awaitingApproval?: 'direct' | 'senior' | 'both' | null
   decisionNote?: string | null
+  holidayName?: string | null
 }
 
 export interface TeamBalanceRow {

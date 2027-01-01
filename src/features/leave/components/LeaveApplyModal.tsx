@@ -2,12 +2,21 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { leaveApi } from '../leave.api'
 import { Modal } from '../../../shared/ui/Modal'
 import { messageOf } from '../../../shared/api/errors'
-import type { HalfDaySession, LeavePreview, LeaveRequest, LeaveType, MyLeaveView } from '../leave.types'
+import type {
+  HalfDaySession,
+  LeavePreview,
+  LeaveRequest,
+  LeaveType,
+  MyLeaveView,
+  OptionalHolidaysView,
+} from '../leave.types'
 
 interface LeaveApplyModalProps {
   employeeId?: number
   employeeName?: string
   existingRequests?: LeaveRequest[]
+  /** This year's optional holidays; the Holiday type is offered only when there are some. */
+  optionalHolidays?: OptionalHolidaysView
   onApplied: (view: MyLeaveView) => void
   onClose: () => void
 }
@@ -30,7 +39,6 @@ const tomorrow = (): string => {
   return d.toISOString().slice(0, 10)
 }
 
-/** Only these two are offered: the policy is one pool of Earned Leave, plus loss of pay. */
 const TYPES: { value: LeaveType; label: string }[] = [
   { value: 'Casual', label: 'Casual leave' },
   { value: 'Sick', label: 'Sick leave' },
@@ -42,10 +50,17 @@ export function LeaveApplyModal({
   employeeId,
   employeeName,
   existingRequests,
+  optionalHolidays,
   onApplied,
   onClose,
 }: LeaveApplyModalProps) {
+  const holidays = optionalHolidays?.items ?? []
+  const types = holidays.length > 0 ? [...TYPES, { value: 'Holiday' as LeaveType, label: 'Holiday (optional)' }] : TYPES
+  const [holidayId, setHolidayId] = useState<number | null>(null)
   const [leaveType, setLeaveType] = useState<LeaveType>('Earned')
+  const isHoliday = leaveType === 'Holiday'
+  const holiday = holidays.find((h) => h.id === holidayId) ?? null
+  const holidaysFull = optionalHolidays ? optionalHolidays.used >= optionalHolidays.limit : false
   const [fromDate, setFromDate] = useState(tomorrow)
   const [toDate, setToDate] = useState(tomorrow)
   const [isHalfDay, setIsHalfDay] = useState(false)
@@ -82,6 +97,18 @@ export function LeaveApplyModal({
     }
   }, [fromDate, toDate, leaveType, isHalfDay, employeeId])
 
+  const pickHoliday = (id: number | null) => {
+    setHolidayId(id)
+    const picked = holidays.find((h) => h.id === id)
+    if (picked?.date) {
+      setFromDate(picked.date)
+      setToDate(picked.date)
+    } else {
+      setToDate(fromDate)
+    }
+    if (picked && !reason.trim()) setReason(picked.name)
+  }
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setError(null)
@@ -95,6 +122,7 @@ export function LeaveApplyModal({
           isHalfDay,
           halfDaySession: isHalfDay ? halfDaySession : null,
           reason,
+          optionalHolidayId: isHoliday ? holidayId : null,
         },
         employeeId,
       )
@@ -116,7 +144,13 @@ export function LeaveApplyModal({
         <button
           className="btn primary"
           type="submit"
-          disabled={submitting || !preview?.canSubmit || Boolean(preview?.existingLeave) || !reason.trim()}
+          disabled={
+            submitting ||
+            !preview?.canSubmit ||
+            Boolean(preview?.existingLeave) ||
+            !reason.trim() ||
+            (isHoliday && (!holiday || holidaysFull))
+          }
         >
           {submitting
             ? 'Sending…'
@@ -175,28 +209,57 @@ export function LeaveApplyModal({
           <select
             id="leaveType"
             value={leaveType}
-            onChange={(e) => setLeaveType(e.target.value as LeaveType)}
+            onChange={(e) => {
+              const next = e.target.value as LeaveType
+              setLeaveType(next)
+              // An optional holiday is always one full day.
+              if (next === 'Holiday') setIsHalfDay(false)
+            }}
             disabled={submitting}
           >
-            {TYPES.map((t) => (
+            {types.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
               </option>
             ))}
           </select>
         </div>
-        <div className="f">
-          <label htmlFor="halfDay">Half day</label>
-          <select
-            id="halfDay"
-            value={isHalfDay ? '1' : '0'}
-            onChange={(e) => setIsHalfDay(e.target.value === '1')}
-            disabled={submitting}
-          >
-            <option value="0">No — full days</option>
-            <option value="1">Yes — half day</option>
-          </select>
-        </div>
+
+        {isHoliday ? (
+          <div className="f">
+            <label htmlFor="optionalHoliday">
+              Holiday ({optionalHolidays?.used ?? 0} of {optionalHolidays?.limit ?? 3} used)
+            </label>
+            <select
+              id="optionalHoliday"
+              value={holidayId ?? ''}
+              onChange={(e) => pickHoliday(e.target.value ? Number(e.target.value) : null)}
+              disabled={submitting || holidaysFull}
+            >
+              <option value="">Choose a holiday…</option>
+              {holidays.map((h) => (
+                <option key={h.id} value={h.id} disabled={Boolean(h.takenStatus)}>
+                  {h.name}
+                  {h.date ? ` — ${fmtShort(h.date)}` : ' — pick your date'}
+                  {h.takenStatus ? ` (${h.takenStatus.toLowerCase()})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div className="f">
+            <label htmlFor="halfDay">Half day</label>
+            <select
+              id="halfDay"
+              value={isHalfDay ? '1' : '0'}
+              onChange={(e) => setIsHalfDay(e.target.value === '1')}
+              disabled={submitting}
+            >
+              <option value="0">No — full days</option>
+              <option value="1">Yes — half day</option>
+            </select>
+          </div>
+        )}
         {/* Which half matters to the employee and to the approver, so it is
             asked for rather than left implied. */}
         {isHalfDay && (
@@ -215,30 +278,56 @@ export function LeaveApplyModal({
         )}
         {isHalfDay && <div className="f" aria-hidden />}
 
-        <div className="f">
-          <label htmlFor="fromDate">From</label>
-          <input
-            id="fromDate"
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            disabled={submitting}
-            required
-          />
-        </div>
-        <div className="f">
-          <label htmlFor="toDate">To</label>
-          <input
-            id="toDate"
-            type="date"
-            value={toDate}
-            min={fromDate}
-            onChange={(e) => setToDate(e.target.value)}
-            disabled={submitting}
-            required
-          />
-        </div>
+        {isHoliday ? (
+          <div className="f">
+            <label htmlFor="holidayDate">Date</label>
+            <input
+              id="holidayDate"
+              type="date"
+              value={fromDate}
+              onChange={(e) => {
+                setFromDate(e.target.value)
+                setToDate(e.target.value)
+              }}
+              // A dated holiday is taken on its own date; only an undated one (Diwali) is picked.
+              disabled={submitting || !holiday || Boolean(holiday.date)}
+              required
+            />
+          </div>
+        ) : (
+          <>
+            <div className="f">
+              <label htmlFor="fromDate">From</label>
+              <input
+                id="fromDate"
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                disabled={submitting}
+                required
+              />
+            </div>
+            <div className="f">
+              <label htmlFor="toDate">To</label>
+              <input
+                id="toDate"
+                type="date"
+                value={toDate}
+                min={fromDate}
+                onChange={(e) => setToDate(e.target.value)}
+                disabled={submitting}
+                required
+              />
+            </div>
+          </>
+        )}
       </div>
+
+      {isHoliday && holidaysFull && (
+        <div className="notice bad" style={{ marginTop: 14 }}>
+          All {optionalHolidays?.limit} optional holidays for this year are already used or awaiting approval.
+        </div>
+      )}
 
       <div className="f" style={{ marginTop: 14 }}>
         <label htmlFor="reason">Reason</label>

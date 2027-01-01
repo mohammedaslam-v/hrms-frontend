@@ -159,7 +159,7 @@ export interface DayCode {
 }
 
 /**
- * The calendar's codes: P, EL, LOP, HD, WO.
+ * The calendar's codes: P, EL, LOP, HD, HDLOP, Hol (optional holiday), WO.
  *
  * There is no code for absence. A past working day with nothing on it is
  * deducted from pay as loss of pay, so it is shown as LOP — the same thing the
@@ -172,6 +172,7 @@ export function dayCodeOf(bar: Pick<WeekBar, 'status' | 'leaveType'>): DayCode {
     case 'Late':
       return { code: 'P', tone: 'present late', label: 'Late' }
     case 'Leave':
+      if (bar.leaveType === 'Holiday') return { code: 'Hol', tone: 'hol', label: 'Optional holiday' }
       return bar.leaveType === 'Unpaid'
         ? { code: 'LOP', tone: 'lop', label: 'Loss of pay' }
         : { code: 'EL', tone: 'leave', label: 'Leave' }

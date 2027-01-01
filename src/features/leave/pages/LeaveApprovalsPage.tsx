@@ -607,6 +607,7 @@ export function LeaveApprovalsPage() {
                         <span className={`chip ${p.leaveType === 'Unpaid' ? 'c-abs' : 'c-leave'}`}>
                           {p.leaveType}
                         </span>
+                        {p.holidayName && <div className="hint">{p.holidayName}</div>}
                         {/* A half day says which half, so the approver knows the cover needed. */}
                         {p.isHalfDay && p.halfDaySession && (
                           <div className="hint">{HALF_DAY_LABEL[p.halfDaySession]}</div>
@@ -676,10 +677,11 @@ export function LeaveApprovalsPage() {
           <Pagination page={pendingPage} unit="requests" />
           <div className="notice blue mt">
             Every employee is credited {policy.leavePerMonth} leaves on the 1st of each month —{' '}
-            {policy.annualEntitlement} for the year {policy.leaveYear}, covering festivals and
-            everything else. Approving beyond the balance records the shortfall as loss of
-            pay, deducted from that month's salary. Each month is settled on its own, so the
-            credits that follow are unaffected.
+            {policy.annualEntitlement} for the year {policy.leaveYear}.
+            {policy.carryCap === 0 && ' Unused leave does not carry into the next year.'} Approving
+            beyond the balance records the shortfall as loss of pay, deducted from that month's
+            salary. Each month is settled on its own, so the credits that follow are unaffected.
+            Optional holidays (up to 3 a year) are paid and never taken from this balance.
           </div>
         </div>
       )}
@@ -988,7 +990,10 @@ export function LeaveApprovalsPage() {
                       <td>
                         <b>{r.directManagerName || (r as any).managerName || '—'}</b>
                       </td>
-                      <td>{r.leaveType}</td>
+                      <td>
+                        {r.leaveType}
+                        {r.holidayName && <div className="hint">{r.holidayName}</div>}
+                      </td>
                       <td>{fmtShort(r.fromDate)}</td>
                       <td>{fmtShort(r.toDate)}</td>
                       <td className="num-col">{r.days}</td>

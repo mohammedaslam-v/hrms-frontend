@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { PageHero } from '../../../shared/ui/PageHero'
 import { Pagination, usePage } from '../../../shared/ui/Pagination'
 import { leaveApi } from '../leave.api'
-import { HALF_DAY_LABEL, type LeaveStatus, type MyLeaveView } from '../leave.types'
+import { HALF_DAY_LABEL, fmtDays, type LeaveStatus, type MyLeaveView } from '../leave.types'
 import { LeaveApplyModal } from '../components/LeaveApplyModal'
 import { MONTHS, fmtShort, fmtMonth } from '../../../shared/lib/date'
 
@@ -148,12 +148,12 @@ export function MyLeavePage() {
                   className="n"
                   style={{ color: ledger.balance <= 0 ? 'var(--red)' : 'var(--violet)' }}
                 >
-                  {ledger.balance}
+                  {fmtDays(ledger.balance)}
                 </div>
                 <div className="l">Balance today</div>
               </div>
               <div className="b">
-                <div className="n">{ledger.credited}</div>
+                <div className="n">{fmtDays(ledger.credited)}</div>
                 <div className="l">Credited this year</div>
               </div>
               <div className="b">
@@ -168,7 +168,7 @@ export function MyLeavePage() {
               </div>
               <div className="b">
                 <div className="n" style={{ color: ledger.lop ? 'var(--red)' : undefined }}>
-                  {ledger.lop}
+                  {fmtDays(ledger.lop)}
                 </div>
                 <div className="l">
                   Loss of pay
@@ -179,6 +179,19 @@ export function MyLeavePage() {
                   )}
                 </div>
               </div>
+              {view.optionalHolidays && view.optionalHolidays.items.length > 0 && (
+                <div
+                  className="b"
+                  title={view.optionalHolidays.items
+                    .map((h) => `${h.name}${h.date ? ` (${fmtShort(h.date)})` : ''}${h.takenStatus ? ` · ${h.takenStatus}` : ''}`)
+                    .join('\n')}
+                >
+                  <div className="n" style={{ color: '#0f766e' }}>
+                    {view.optionalHolidays.used}/{view.optionalHolidays.limit}
+                  </div>
+                  <div className="l">Optional holidays used</div>
+                </div>
+              )}
             </div>
             <button className="btn primary mt hide-sm" onClick={() => setApplying(true)}>
               {isSelf ? 'Apply for leave' : 'Apply on behalf'}
@@ -204,19 +217,19 @@ export function MyLeavePage() {
                   ledger.rows[0].month === `${policy.leaveYear}-01`) ? (
                   <div className="r">
                     <span>Opening balance · 01 Jan {policy.leaveYear}</span>
-                    <b>{ledger.opening.toFixed(1)}</b>
+                    <b>{fmtDays(ledger.opening)}</b>
                   </div>
                 ) : (
                   <div className="r">
                     <span>Joined {fmtMonth(ledger.rows[0].month)} · opening balance</span>
-                    <b>{ledger.opening.toFixed(1)}</b>
+                    <b>{fmtDays(ledger.opening)}</b>
                   </div>
                 )}
 
                 {ledger.rows.map((row) => (
                   <div className="r" key={row.month}>
                     <span>{fmtMonth(row.month)} · monthly credit</span>
-                    <b style={{ color: 'var(--green)' }}>+{row.credit.toFixed(1)}</b>
+                    <b style={{ color: 'var(--green)' }}>+{fmtDays(row.credit)}</b>
                   </div>
                 ))}
 
@@ -227,10 +240,11 @@ export function MyLeavePage() {
                   .map((r) => (
                     <div className="r" key={r.id}>
                       <span>
-                        {fmtShort(r.fromDate)} · {r.leaveType}
+                        {fmtShort(r.fromDate)} · {r.leaveType === 'Holiday' ? r.holidayName ?? 'Holiday' : r.leaveType}
                         {r.isHalfDay && r.halfDaySession && ` · ${HALF_DAY_LABEL[r.halfDaySession]}`}
                         {r.leaveType === 'Unpaid' && ' (loss of pay)'}
-                        {r.daysCounted < r.days && r.leaveType !== 'Unpaid' && (
+                        {r.leaveType === 'Holiday' && ' (optional holiday, not from balance)'}
+                        {r.daysCounted < r.days && r.leaveType !== 'Unpaid' && r.leaveType !== 'Holiday' && (
                           <span className="hint" style={{ display: 'inline', marginLeft: 4 }}>
                             ({r.daysCounted} of {r.days} so far)
                           </span>
@@ -238,10 +252,10 @@ export function MyLeavePage() {
                       </span>
                       <b
                         style={{
-                          color: r.leaveType === 'Unpaid' ? 'var(--muted)' : 'var(--red)',
+                          color: r.leaveType === 'Unpaid' || r.leaveType === 'Holiday' ? 'var(--muted)' : 'var(--red)',
                         }}
                       >
-                        {r.leaveType === 'Unpaid' ? '0.0' : `−${r.daysCounted.toFixed(1)}`}
+                        {r.leaveType === 'Unpaid' || r.leaveType === 'Holiday' ? '0.0' : `−${fmtDays(r.daysCounted)}`}
                       </b>
                     </div>
                   ))}
@@ -249,7 +263,7 @@ export function MyLeavePage() {
 
               <div className="r ledger-total" style={{ flexShrink: 0, marginTop: 6 }}>
                 <b>Balance</b>
-                <b style={{ color: 'var(--violet)' }}>{ledger.balance.toFixed(1)} days</b>
+                <b style={{ color: 'var(--violet)' }}>{fmtDays(ledger.balance)} days</b>
               </div>
             </div>
           </div>
@@ -290,6 +304,7 @@ export function MyLeavePage() {
                         </td>
                         <td>
                           {r.leaveType}
+                          {r.holidayName && <div className="hint">{r.holidayName}</div>}
                           {r.isHalfDay && r.halfDaySession && (
                             <div className="hint">{HALF_DAY_LABEL[r.halfDaySession]}</div>
                           )}
@@ -369,6 +384,7 @@ export function MyLeavePage() {
           employeeId={employeeId}
           employeeName={view.employee?.fullName}
           existingRequests={requests}
+          optionalHolidays={view.optionalHolidays}
           onApplied={(next) => {
             setView(next)
             setApplying(false)

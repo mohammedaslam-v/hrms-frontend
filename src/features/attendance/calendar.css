@@ -100,6 +100,9 @@
 .cal-day.halflop { background: #fbecef; }
 .cal-day.halflop .cal-num { color: #8e1d3b; }
 .cal-day.halflop .cal-abbr { color: #8e1d3b; }
+.cal-day.hol { background: #e0f2f1; }
+.cal-day.hol .cal-num { color: #0f766e; }
+.cal-day.hol .cal-abbr { color: #0f766e; }
 .cal-day.off { background: #efe9e0; }
 .cal-day.off .cal-num { color: var(--muted); }
 .cal-day.off .cal-abbr { color: #8c827a; }
@@ -135,6 +138,7 @@
 .cal-sw.half { background: var(--amber); }
 .cal-sw.lop { background: #8e1d3b; }
 .cal-sw.halflop { background: #c9637c; }
+.cal-sw.hol { background: #14b8a6; }
 .cal-sw.off { background: #d9d1c4; }
 .cal-total { margin-left: auto; }
 

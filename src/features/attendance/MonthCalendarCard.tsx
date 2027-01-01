@@ -39,6 +39,7 @@ const LEGEND: { tone: string; label: string; abbr: string }[] = [
   { tone: 'lop', label: 'Loss of pay', abbr: 'LOP' },
   { tone: 'half', label: 'Half day', abbr: 'HD' },
   { tone: 'halflop', label: 'Half day LOP', abbr: 'HDLOP' },
+  { tone: 'hol', label: 'Holiday', abbr: 'Hol' },
   { tone: 'off', label: 'Weekly off', abbr: 'WO' },
 ]
 
